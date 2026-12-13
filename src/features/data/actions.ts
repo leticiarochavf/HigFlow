@@ -1,5 +1,5 @@
 import { getSupabase } from "@/lib/supabase/client";
-import { today } from "@/lib/format";
+import { coordsDe, today } from "@/lib/format";
 import type { Cliente, Contrato, Despesa, Funcionario, Item, Nf, OS, Pagamento, Servico, StatusOS, StatusRetorno } from "@/types/domain";
 import { geocodificar } from "@/lib/geo";
 import { fromItens } from "./mappers";
@@ -56,6 +56,19 @@ export const localizarClientes = (cs: Cliente[], progresso?: (feitos: number) =>
       await new Promise((r) => setTimeout(r, 1100));
     }
     return achados;
+  });
+/** Cadastra vários clientes de uma vez (importação de planilha), em lotes de 500. Devolve quantos entraram. */
+export const importarClientes = (cs: Omit<Cliente, "id" | "criadoEm">[]) =>
+  mut(["clientes"], async () => {
+    const rows = cs.map((c) => {
+      const dm = coordsDe(c.mapsUrl)?.split(",").map(Number);
+      return {
+        nome: c.nome.trim(), telefone: c.telefone, endereco: c.endereco, bairro: c.bairro, cidade: c.cidade,
+        maps_url: c.mapsUrl, obs: c.obs, lat: dm ? dm[0] : null, lng: dm ? dm[1] : null,
+      };
+    });
+    for (let i = 0; i < rows.length; i += 500) await ok(sb().from("clientes").insert(rows.slice(i, i + 500)));
+    return rows.length;
   });
 export const deleteCliente = (id: string) => mut(["clientes"], () => ok(sb().from("clientes").delete().eq("id", id)));
 

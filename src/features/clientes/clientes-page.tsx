@@ -70,6 +70,7 @@ export function ClientesPage() {
               {loc !== null ? `Localizando ${loc}/${semLocal.length}…` : `Localizar endereços (${semLocal.length})`}
             </button>
           )}
+          <button className="btn" onClick={() => openM("cliImport")}>Importar planilha</button>
           <button className="btn" onClick={exportar} disabled={!list.length}>Exportar CSV{q ? ` (${list.length})` : ""}</button>
           <button className="btn pri" onClick={() => openM("cliForm")}>{I.plus} Novo cliente</button>
         </div>

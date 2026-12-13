@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 import { ClienteForm } from "@/features/clientes/cliente-form";
 import { ClienteView } from "@/features/clientes/cliente-view";
+import { ImportarClientes } from "@/features/clientes/importar-clientes";
 import { FuncForm } from "@/features/equipe/func-form";
 import { Vincular } from "@/features/equipe/vincular";
 import { DespForm } from "@/features/financeiro/desp-form";
@@ -17,7 +18,7 @@ import { useUI, type ModalKind } from "./ui-provider";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODALS: Record<ModalKind, ComponentType<any>> = {
   osView: OSView, osForm: OSForm, cliForm: ClienteForm, cliView: ClienteView, contratoForm: ContratoForm,
-  despForm: DespForm, funcForm: FuncForm, servForm: ServForm, vincular: Vincular, mais: MaisSheet, assistente: Assistente,
+  despForm: DespForm, funcForm: FuncForm, servForm: ServForm, vincular: Vincular, mais: MaisSheet, assistente: Assistente, cliImport: ImportarClientes,
 };
 
 export function ModalHost() {
