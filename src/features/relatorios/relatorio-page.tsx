@@ -6,10 +6,10 @@ import { I } from "@/components/icons";
 import { Empty } from "@/components/ui";
 import { useData } from "@/features/data/data-provider";
 import { baixarCsv } from "@/lib/csv";
-import { EMPRESA, STATUS, UNID, endTxt, fmtDC, mk, numOS, rotuloNf, today, ymd } from "@/lib/format";
+import { EMPRESA, STATUS, UNID, brl, endTxt, fmtDC, mk, numOS, rotuloNf, today, ymd } from "@/lib/format";
 import type { OS } from "@/types/domain";
 
-type Linha = { os: OS; nome: string; servicoId: string; qtd: number; unidade: string };
+type Linha = { os: OS; nome: string; servicoId: string; qtd: number; unidade: string; preco: number; valor: number };
 
 const STATUS_REL: Record<string, string> = {
   concluida: "Concluídas", abertas: "Abertas (agendadas e em andamento)", cancelada: "Canceladas", todas: "Todas",
@@ -41,7 +41,8 @@ export function RelatorioPage() {
       if (ate && o.data > ate) continue;
       for (const it of o.itens) {
         if (servico && it.servicoId !== servico) continue;
-        out.push({ os: o, nome: it.nome, servicoId: it.servicoId, qtd: Number(it.qtd) || 0, unidade: it.unidade });
+        const qtd = Number(it.qtd) || 0, preco = Number(it.preco) || 0;
+        out.push({ os: o, nome: it.nome, servicoId: it.servicoId, qtd, unidade: it.unidade, preco, valor: qtd * preco });
       }
     }
     return out.sort((a, b) => a.os.data.localeCompare(b.os.data) || a.os.numero - b.os.numero);
@@ -50,26 +51,29 @@ export function RelatorioPage() {
   const totalOS = new Set(linhas.map((l) => l.os.id)).size;
   const totalQtd = linhas.reduce((a, l) => a + l.qtd, 0);
   const totalClientes = new Set(linhas.map((l) => l.os.clienteId)).size;
+  const totalValor = linhas.reduce((a, l) => a + l.valor, 0);
 
   const porServico = useMemo(() => {
-    const m = new Map<string, { nome: string; unidade: string; os: Set<string>; clientes: Set<string>; qtd: number }>();
+    const m = new Map<string, { nome: string; unidade: string; os: Set<string>; clientes: Set<string>; qtd: number; valor: number }>();
     for (const l of linhas) {
       const k = l.servicoId || l.nome;
-      const x = m.get(k) ?? { nome: l.nome, unidade: l.unidade, os: new Set(), clientes: new Set(), qtd: 0 };
+      const x = m.get(k) ?? { nome: l.nome, unidade: l.unidade, os: new Set(), clientes: new Set(), qtd: 0, valor: 0 };
       x.os.add(l.os.id);
       x.clientes.add(l.os.clienteId);
       x.qtd += l.qtd;
+      x.valor += l.valor;
       m.set(k, x);
     }
     return [...m.entries()].map(([k, x]) => ({ k, ...x })).sort((a, b) => b.qtd - a.qtd);
   }, [linhas]);
 
   const porCliente = useMemo(() => {
-    const m = new Map<string, { os: Set<string>; qtd: number; ultima: string }>();
+    const m = new Map<string, { os: Set<string>; qtd: number; valor: number; ultima: string }>();
     for (const l of linhas) {
-      const x = m.get(l.os.clienteId) ?? { os: new Set(), qtd: 0, ultima: "" };
+      const x = m.get(l.os.clienteId) ?? { os: new Set(), qtd: 0, valor: 0, ultima: "" };
       x.os.add(l.os.id);
       x.qtd += l.qtd;
+      x.valor += l.valor;
       if (l.os.data > x.ultima) x.ultima = l.os.data;
       m.set(l.os.clienteId, x);
     }
@@ -90,10 +94,10 @@ export function RelatorioPage() {
 
   function exportar() {
     baixarCsv(`relatorio-os-por-servico-${t}.csv`, [
-      ["Data", "OS", "Status", "Cliente", "Telefone", "Endereço", "Serviço", "Quantidade", "Unidade", "Nota fiscal"],
+      ["Data", "OS", "Status", "Cliente", "Telefone", "Endereço", "Serviço", "Quantidade", "Unidade", "Valor unitário", "Valor", "Pagamento", "Nota fiscal"],
       ...linhas.map((l) => {
         const c = d.cli[l.os.clienteId];
-        return [fmtDC(l.os.data), numOS(l.os.numero), STATUS[l.os.status], c?.nome || "Cliente removido", c?.telefone || "", endTxt(c), l.nome, l.qtd, UNID[l.unidade] || l.unidade, rotuloNf(l.os.nf)];
+        return [fmtDC(l.os.data), numOS(l.os.numero), STATUS[l.os.status], c?.nome || "Cliente removido", c?.telefone || "", endTxt(c), l.nome, l.qtd, UNID[l.unidade] || l.unidade, l.preco.toFixed(2).replace(".", ","), l.valor.toFixed(2).replace(".", ","), l.os.pagamento.status === "pago" ? "Pago" : "A receber", rotuloNf(l.os.nf)];
       }),
     ]);
   }
@@ -107,7 +111,7 @@ export function RelatorioPage() {
       </div>
 
       <div className="topbar no-print">
-        <div><h1>Relatórios</h1><div className="sub">OS por serviço: quantidade feita e clientes atendidos</div></div>
+        <div><h1>Relatórios</h1><div className="sub">OS por serviço: quantidade, valores e clientes atendidos</div></div>
         <div className="acts">
           <button className="btn" onClick={exportar} disabled={!linhas.length}>Exportar CSV</button>
           <button className="btn pri" onClick={() => window.print()} disabled={!linhas.length}>{I.os} Imprimir</button>
@@ -144,6 +148,7 @@ export function RelatorioPage() {
         <div className="card kpi hl"><span className="lbl">Serviços feitos</span><span className="v">{qtdFmt(totalQtd)}</span><span className="d">{servicoNome}</span></div>
         <div className="card kpi"><span className="lbl">OS</span><span className="v">{totalOS}</span><span className="d">{periodo}</span></div>
         <div className="card kpi"><span className="lbl">Clientes</span><span className="v">{totalClientes}</span><span className="d">atendidos no período</span></div>
+        <div className="card kpi"><span className="lbl">Valor dos serviços</span><span className="v">{brl(totalValor)}</span><span className="d">sem descontos da OS</span></div>
       </div>
 
       {!linhas.length ? (
@@ -154,7 +159,7 @@ export function RelatorioPage() {
             <h2>Por serviço</h2>
             <div className="card tbl-wrap">
               <table>
-                <thead><tr><th>Serviço</th><th className="n">OS</th><th className="n">Quantidade</th><th className="n">Clientes</th></tr></thead>
+                <thead><tr><th>Serviço</th><th className="n">OS</th><th className="n">Quantidade</th><th className="n">Clientes</th><th className="n">Preço médio</th><th className="n">Valor</th></tr></thead>
                 <tbody>
                   {porServico.map((x) => (
                     <tr key={x.k}>
@@ -162,6 +167,8 @@ export function RelatorioPage() {
                       <td className="n">{x.os.size}</td>
                       <td className="n">{qtdFmt(x.qtd)} <span className="muted small">{x.unidade !== "un" ? UNID[x.unidade] || "" : ""}</span></td>
                       <td className="n">{x.clientes.size}</td>
+                      <td className="n">{brl(x.qtd ? x.valor / x.qtd : 0)}</td>
+                      <td className="n"><b>{brl(x.valor)}</b></td>
                     </tr>
                   ))}
                 </tbody>
@@ -173,7 +180,7 @@ export function RelatorioPage() {
             <h2>Clientes ({porCliente.length})</h2>
             <div className="card tbl-wrap">
               <table>
-                <thead><tr><th>Cliente</th><th>Telefone</th><th>Bairro</th><th className="n">OS</th><th className="n">Quantidade</th><th className="n">Última</th></tr></thead>
+                <thead><tr><th>Cliente</th><th>Telefone</th><th>Bairro</th><th className="n">OS</th><th className="n">Quantidade</th><th className="n">Valor</th><th className="n">Última</th></tr></thead>
                 <tbody>
                   {porCliente.map((x) => (
                     <tr key={x.id}>
@@ -182,6 +189,7 @@ export function RelatorioPage() {
                       <td>{x.c?.bairro || "—"}</td>
                       <td className="n">{x.os.size}</td>
                       <td className="n">{qtdFmt(x.qtd)}</td>
+                      <td className="n">{brl(x.valor)}</td>
                       <td className="n">{fmtDC(x.ultima)}</td>
                     </tr>
                   ))}
@@ -194,7 +202,7 @@ export function RelatorioPage() {
             <h2>Ordens de serviço ({totalOS})</h2>
             <div className="card tbl-wrap">
               <table>
-                <thead><tr><th>Data</th><th>OS</th><th>Cliente</th><th>Serviço</th><th className="n">Qtd</th><th>NF</th></tr></thead>
+                <thead><tr><th>Data</th><th>OS</th><th>Cliente</th><th>Serviço</th><th className="n">Qtd</th><th className="n">Valor un.</th><th className="n">Valor</th><th>Pagamento</th><th>NF</th></tr></thead>
                 <tbody>
                   {linhas.map((l, i) => (
                     <tr key={l.os.id + "-" + i}>
@@ -203,6 +211,9 @@ export function RelatorioPage() {
                       <td>{d.cli[l.os.clienteId]?.nome || "Cliente removido"}</td>
                       <td>{l.nome}</td>
                       <td className="n">{qtdFmt(l.qtd)}</td>
+                      <td className="n">{brl(l.preco)}</td>
+                      <td className="n">{brl(l.valor)}</td>
+                      <td>{l.os.pagamento.status === "pago" ? "Pago" : "A receber"}</td>
                       <td>{rotuloNf(l.os.nf) || "—"}</td>
                     </tr>
                   ))}

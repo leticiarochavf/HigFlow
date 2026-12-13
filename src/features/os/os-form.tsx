@@ -7,6 +7,7 @@ import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
 import { NF_VAZIA, STATUS, brl, clone, numOS, today } from "@/lib/format";
 import type { Item, OS, Pagamento, StatusOS } from "@/types/domain";
+import { RotaSugestao } from "./rota-sugestao";
 import { ClientePicker, FuncPicker, ItemsEditor, ensureCliente, itemVazio, semValor, sumItens, type NovoCliente } from "./editors";
 
 type Form = {
@@ -49,6 +50,9 @@ export function OSForm({ os, preset, retorno }: Props) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const s = <K extends keyof Form>(k: K, v: Form[K]) => setF({ ...f, [k]: v });
+
+  const cliSel = data.clientes.find((x) => x.id === f.clienteId);
+  const local = novo ? { bairro: novo.bairro, cidade: novo.cidade } : cliSel ?? null;
 
   const total = sumItens(f.itens, f.desconto);
   const primeiroServ = data.servicos.find((x) => x.id === f.itens.find((i) => i.servicoId)?.servicoId);
@@ -111,6 +115,7 @@ export function OSForm({ os, preset, retorno }: Props) {
             </select>
           </Field>
         </div>
+        <RotaSugestao local={local} data={f.data} set={(v) => s("data", v)} osId={os?.id} />
         <ItemsEditor itens={f.itens} set={(v) => s("itens", v)} />
         <FuncPicker ids={f.funcionarioIds} set={(v) => s("funcionarioIds", v)} />
         <div className="fset">

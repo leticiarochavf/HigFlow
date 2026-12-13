@@ -6,13 +6,15 @@ import { Empty } from "@/components/ui";
 import { seedServicos } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
-import { BASE_SERVICOS, UNID, corDe } from "@/lib/format";
+import { BASE_SERVICOS, UNID, corDe, norm } from "@/lib/format";
 
 export function ServicosPage() {
   const { data } = useData();
   const { openM, run } = useUI();
   const [busy, setBusy] = useState(false);
-  const list = [...data.servicos].sort((a, b) => Number(!a.ativo) - Number(!b.ativo) || a.nome.localeCompare(b.nome));
+  const [q, setQ] = useState("");
+  const todos = [...data.servicos].sort((a, b) => Number(!a.ativo) - Number(!b.ativo) || a.nome.localeCompare(b.nome));
+  const list = q ? todos.filter((s) => norm(s.nome).includes(norm(q))) : todos;
 
   async function criarBase() {
     setBusy(true);
@@ -28,7 +30,17 @@ export function ServicosPage() {
         <div><h1>Serviços</h1><div className="sub">Serviços que a empresa faz e o tempo de retorno</div></div>
         <button className="btn pri" onClick={() => openM("servForm")}>{I.plus} Novo serviço</button>
       </div>
-      {list.length ? (
+      {todos.length > 0 && (
+        <div className="toolbar">
+          <div className="search">
+            {I.search}
+            <input id="serv-q" type="search" placeholder="Buscar serviço" value={q} onChange={(e) => setQ(e.target.value)} />
+          </div>
+        </div>
+      )}
+      {todos.length && !list.length ? (
+        <div className="card"><Empty title="Nenhum serviço encontrado" text="Tente outro nome." /></div>
+      ) : list.length ? (
         <div className="card tbl-wrap">
           <table>
             <thead>

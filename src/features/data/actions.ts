@@ -1,6 +1,7 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { today } from "@/lib/format";
 import type { Cliente, Contrato, Despesa, Funcionario, Item, Nf, OS, Pagamento, Servico, StatusOS, StatusRetorno } from "@/types/domain";
+import { geocodificar } from "@/lib/geo";
 import { fromItens } from "./mappers";
 
 /** Tabelas (grupos) que a tela mantém em memória. */
@@ -30,15 +31,31 @@ async function mut<T>(keys: DataKey[], fn: () => PromiseLike<T>): Promise<T> {
 }
 
 /* ---------- clientes ---------- */
-export const saveCliente = (id: string | undefined, c: Partial<Cliente>) =>
-  mut(["clientes"], async () => {
+export const saveCliente = async (id: string | undefined, c: Partial<Cliente>) => {
+  // localização para a sugestão de datas por proximidade (grátis, não bloqueia o cadastro se falhar)
+  const p = await geocodificar(c).catch(() => null);
+  return mut(["clientes"], async () => {
     const row = {
       nome: String(c.nome || "").trim(), telefone: c.telefone || "", endereco: c.endereco || "", bairro: c.bairro || "",
       cidade: c.cidade || "", maps_url: c.mapsUrl || "", obs: c.obs || "",
+      ...(p ? { lat: p.lat, lng: p.lng } : {}),
     };
     if (id) { await ok(sb().from("clientes").update(row).eq("id", id)); return id }
     const d = await ok(sb().from("clientes").insert(row).select("id").single());
     return (d as { id: string }).id;
+  });
+};
+/** Localiza (lat/lng) os clientes já cadastrados que ainda não têm coordenadas. Respeita 1 consulta/s do OpenStreetMap. */
+export const localizarClientes = (cs: Cliente[], progresso?: (feitos: number) => void) =>
+  mut(["clientes"], async () => {
+    let n = 0, achados = 0;
+    for (const c of cs) {
+      const p = await geocodificar(c).catch(() => null);
+      if (p) { await ok(sb().from("clientes").update({ lat: p.lat, lng: p.lng }).eq("id", c.id)); achados++ }
+      progresso?.(++n);
+      await new Promise((r) => setTimeout(r, 1100));
+    }
+    return achados;
   });
 export const deleteCliente = (id: string) => mut(["clientes"], () => ok(sb().from("clientes").delete().eq("id", id)));
 

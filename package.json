@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "db:types": "supabase gen types typescript --project-id zymzsnqbufccoyjqhnft --schema public > src/types/database.ts"
+    "db:types": "supabase gen types typescript --project-id ynklsjyvszzpkcnijsby --schema public > src/types/database.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.4",

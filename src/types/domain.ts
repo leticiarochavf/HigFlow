@@ -18,6 +18,8 @@ export type Cliente = {
   mapsUrl: string;
   obs: string;
   criadoEm: string;
+  lat?: number | null;
+  lng?: number | null;
 };
 
 export type Servico = {

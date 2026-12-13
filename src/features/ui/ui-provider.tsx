@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 export type ModalKind =
   | "osView" | "osForm" | "cliForm" | "cliView" | "contratoForm" | "despForm"
-  | "funcForm" | "servForm" | "vincular" | "mais";
+  | "funcForm" | "servForm" | "vincular" | "mais" | "assistente";
 
 type ModalState = { kind: ModalKind; props: Record<string, unknown> } | null;
 type ToastItem = { id: number; msg: string; kind?: "err" };

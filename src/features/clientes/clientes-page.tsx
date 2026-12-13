@@ -3,15 +3,18 @@
 import { useMemo, useState } from "react";
 import { I } from "@/components/icons";
 import { Empty } from "@/components/ui";
+import { localizarClientes } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
 import { baixarCsv } from "@/lib/csv";
 import { brl, digits, fmtDC, norm, today } from "@/lib/format";
+import { pontoDe } from "@/lib/geo";
 
 export function ClientesPage() {
   const { d, data } = useData();
-  const { openM } = useUI();
+  const { openM, run } = useUI();
   const [q, setQ] = useState("");
+  const [loc, setLoc] = useState<number | null>(null);
 
   const stats = useMemo(() => {
     const m: Record<string, { n: number; ult: string; tot: number }> = {};
@@ -37,6 +40,16 @@ export function ClientesPage() {
   const comTelefone = data.clientes.filter((c) => digits(c.telefone).length >= 10).length;
   const atendidos = Object.values(stats).filter((s) => s.ult).length;
 
+  const semLocal = data.clientes.filter((c) => !pontoDe(c) && (c.endereco.trim() || c.bairro.trim() || c.mapsUrl));
+  async function localizar() {
+    setLoc(0);
+    try {
+      await run(() => localizarClientes(semLocal, setLoc), "Localização dos clientes atualizada");
+    } finally {
+      setLoc(null);
+    }
+  }
+
   function exportar() {
     baixarCsv(`clientes-lavcri-${today()}.csv`, [
       ["Nome", "Telefone", "Endereço", "Bairro", "Cidade", "Link do Maps", "Observações"],
@@ -52,6 +65,11 @@ export function ClientesPage() {
           <div className="sub">{list.length === total ? `${total} cadastrados` : `${list.length} de ${total} cadastrados`}</div>
         </div>
         <div className="acts">
+          {semLocal.length > 0 && (
+            <button className="btn" onClick={localizar} disabled={loc !== null} title="Usado para sugerir datas por proximidade na Nova OS">
+              {loc !== null ? `Localizando ${loc}/${semLocal.length}…` : `Localizar endereços (${semLocal.length})`}
+            </button>
+          )}
           <button className="btn" onClick={exportar} disabled={!list.length}>Exportar CSV{q ? ` (${list.length})` : ""}</button>
           <button className="btn pri" onClick={() => openM("cliForm")}>{I.plus} Novo cliente</button>
         </div>

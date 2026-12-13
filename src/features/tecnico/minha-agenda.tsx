@@ -37,6 +37,7 @@ export function MinhaAgenda() {
             {hoje.length ? `${hoje.length} serviço${hoje.length > 1 ? "s" : ""} hoje · ${concluidas} concluído${concluidas === 1 ? "" : "s"}` : "Nenhum serviço hoje"}
           </div>
         </div>
+        <button className="btn pri" onClick={() => openM("assistente")}>{I.chat} Assistente</button>
       </div>
 
       {prox && pk && (

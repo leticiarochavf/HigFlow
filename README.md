@@ -60,7 +60,7 @@ legacy/                versão original em HTML único (referência)
 
 ## Banco de dados
 
-Migrações em `supabase/migrations/`, já aplicadas no projeto `higflow-lavcri`:
+Migrações em `supabase/migrations/`, aplicadas em ordem no projeto Supabase `higflow` (ref `ynklsjyvszzpkcnijsby`):
 
 | Tabela | O que guarda |
 | --- | --- |
@@ -70,10 +70,13 @@ Migrações em `supabase/migrations/`, já aplicadas no projeto `higflow-lavcri`
 | `despesas`, `comissoes`, `retornos` | financeiro e lembretes de retorno |
 | `pedidos_acesso`, `owners`, `profiles` | acesso e usuários |
 
-Permissões (RLS): quem tem acesso lê tudo; o administrador escreve em tudo; o técnico só altera o status e o
-pagamento das OS e cria anotações. Um gatilho no banco impede o técnico de mexer em outros campos da OS.
+Permissões (RLS): o administrador lê e escreve em tudo. O técnico só lê as OS em que está escalado (com itens,
+anotações e clientes dessas OS), a própria ficha, as fichas dos colegas das mesmas OS e as próprias comissões;
+não vê despesas, contratos nem retornos. Ele só altera status e pagamento das OS dele (um gatilho bloqueia os
+outros campos) e cria anotações em nome próprio. Novos cadastros não ganham acesso nem viram proprietário:
+o administrador libera em Equipe.
 
-Funções: `salvar_os` (OS + itens na mesma transação), `gerar_os_contratos`, `is_owner`, `is_admin`, `has_access`.
+Funções: `salvar_os` (OS + itens na mesma transação), `gerar_os_contratos`, `is_owner`, `is_admin`, `has_access`, `my_func_id`.
 
 ## Ainda não feito
 

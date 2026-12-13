@@ -11,12 +11,13 @@ import { OSView } from "@/features/os/os-view";
 import { ContratoForm } from "@/features/recorrencia/contrato-form";
 import { MaisSheet } from "@/features/shell/app-shell";
 import { ServForm } from "@/features/servicos/serv-form";
+import { Assistente } from "@/features/tecnico/assistente";
 import { useUI, type ModalKind } from "./ui-provider";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODALS: Record<ModalKind, ComponentType<any>> = {
   osView: OSView, osForm: OSForm, cliForm: ClienteForm, cliView: ClienteView, contratoForm: ContratoForm,
-  despForm: DespForm, funcForm: FuncForm, servForm: ServForm, vincular: Vincular, mais: MaisSheet,
+  despForm: DespForm, funcForm: FuncForm, servForm: ServForm, vincular: Vincular, mais: MaisSheet, assistente: Assistente,
 };
 
 export function ModalHost() {

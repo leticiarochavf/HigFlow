@@ -10,6 +10,7 @@ const hhmm = (s: string | null | undefined) => (s ? String(s).slice(0, 5) : "");
 export const toCliente = (r: Row): Cliente => ({
   id: r.id, nome: r.nome, telefone: r.telefone, endereco: r.endereco, bairro: r.bairro,
   cidade: r.cidade, mapsUrl: r.maps_url, obs: r.obs, criadoEm: r.created_at,
+  lat: r.lat ?? null, lng: r.lng ?? null,
 });
 
 export const toServico = (r: Row): Servico => ({

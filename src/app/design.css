@@ -250,3 +250,11 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .note{padding:10px 14px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:.88rem;font-weight:600}
 @media (max-width:899px){.kpis .kpi .v{font-size:1.12rem}.kpis .kpi{padding:12px}}
 @media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(12px);opacity:.6}to{transform:none;opacity:1}}}
+
+/* assistente guiado do técnico */
+.chat{display:flex;flex-direction:column;gap:8px}
+.bal{max-width:85%;padding:9px 12px;border-radius:14px;line-height:1.35}
+.bal.bot{align-self:flex-start;background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px}
+.bal.eu{align-self:flex-end;background:var(--green-soft);color:var(--green-dark);font-weight:600;border-bottom-right-radius:4px}
+.chat-op{margin-top:6px}
+.chat-op .btn{white-space:normal;text-align:left}
