@@ -6,6 +6,7 @@ import { Mark, Wordmark } from "@/components/brand";
 import { Empty } from "@/components/ui";
 import { useData } from "@/features/data/data-provider";
 import { OSGrouped, OSRow } from "@/features/os/os-row";
+import { LembretesAmanha } from "@/features/lembretes/lembretes-amanha";
 import { RetornoList } from "@/features/recorrencia/retorno-list";
 import { useGerarContratos } from "@/features/recorrencia/use-gerar-contratos";
 import { useUI } from "@/features/ui/ui-provider";
@@ -60,6 +61,8 @@ export function PainelPage() {
         <div className="card kpi"><span className="lbl">Faturado em {MES[new Date().getMonth()]}</span><span className="v">{brl(fat)}</span><span className="d">OS concluídas no mês</span></div>
         <div className="card kpi"><span className="lbl">Retornos</span><span className="v">{d.retPend.length}</span><span className="d">clientes para oferecer</span></div>
       </div>
+
+      <LembretesAmanha />
 
       <div className="grid2">
         <section className="sec">
