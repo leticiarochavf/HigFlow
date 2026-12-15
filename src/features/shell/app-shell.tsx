@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { BrandStack, Mark, Wordmark } from "@/components/brand";
 import { I } from "@/components/icons";
 import { Sheet, Toasts } from "@/components/ui";
@@ -11,6 +11,7 @@ import { useData } from "@/features/data/data-provider";
 import { ModalHost } from "@/features/ui/modal-host";
 import { useUI } from "@/features/ui/ui-provider";
 import { EMPRESA } from "@/lib/format";
+import { getTheme, setTheme, type ThemePref } from "@/lib/theme";
 
 type NavItem = [href: string, label: string, icon: ReactElement];
 
@@ -52,14 +53,51 @@ export function VerComo({ id = "ver-como" }: { id?: string }) {
   );
 }
 
+const TEMAS: [ThemePref, string][] = [["light", "Claro"], ["dark", "Escuro"], ["auto", "Automático"]];
+
+export function ConfigSheet() {
+  const { role, me, signOut } = useData();
+  const [tema, setTema] = useState<ThemePref>(getTheme);
+  const nome = ("f" in role ? role.f?.nome : "") || me?.name || (me?.isOwner ? "Proprietário" : "Administrador");
+  return (
+    <Sheet title="Configurações">
+      <div className="lbl">Conta</div>
+      <div className="card" style={{ padding: 12, marginTop: 6 }}>
+        <b>{nome}</b>
+        {me?.email && <div className="muted small">{me.email}</div>}
+        <div className="muted small">{role.r === "admin" ? (me?.isOwner ? "Proprietário · Administrador" : "Administrador") : "Funcionário"}</div>
+      </div>
+
+      <div className="lbl" style={{ marginTop: 18 }}>Tema</div>
+      <div className="chips" role="group" aria-label="Tema" style={{ marginTop: 6 }}>
+        {TEMAS.map(([v, l]) => (
+          <button key={v} type="button" className="chip" aria-pressed={tema === v} onClick={() => { setTheme(v); setTema(v) }}>{l}</button>
+        ))}
+      </div>
+      {tema === "auto" && <div className="muted small" style={{ marginTop: 6 }}>Segue o tema claro/escuro do aparelho.</div>}
+
+      {role.r === "admin" && <div style={{ marginTop: 10 }}><VerComo id="ver-como-cfg" /></div>}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 18 }}>
+        <button className="btn sm" style={{ width: "100%" }} onClick={signOut}>Trocar de conta</button>
+        <button className="btn sm danger" style={{ width: "100%" }} onClick={signOut}>Sair</button>
+      </div>
+    </Sheet>
+  );
+}
+
 export function MaisSheet() {
-  const { closeM } = useUI();
-  const { signOut } = useData();
+  const { closeM, openM } = useUI();
   const router = useRouter();
   return (
     <Sheet title="Mais">
-      <VerComo />
-      <button className="btn sm" style={{ marginTop: 8, width: "100%" }} onClick={signOut}>Sair</button>
+      <div className="card list">
+        <button className="row" onClick={() => openM("config")}>
+          <span style={{ width: 22, color: "var(--green)" }}>{I.gear}</span>
+          <div className="main"><div className="t">Configurações</div></div>
+          {I.right}
+        </button>
+      </div>
       <div className="card list" style={{ marginTop: 12 }}>
         {NAV_ADMIN.slice(5).map(([href, label, icn]) => (
           <button key={href} className="row" onClick={() => { closeM(); router.push(href) }}>
@@ -74,7 +112,7 @@ export function MaisSheet() {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { status, slow, role, me, verComo, signOut } = useData();
+  const { status, slow, role, me, verComo } = useData();
   const pathname = usePathname();
   const router = useRouter();
   const { openM } = useUI();
@@ -133,14 +171,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           {nav.map(([href, label, icn]) => (
             <Link key={href} href={href} className="nav-a" aria-current={pathname === href ? "page" : undefined}>{icn} {label}</Link>
           ))}
-          <div className="who">
-            <b>{role.f?.nome || (me?.isOwner ? "Proprietário" : "Administrador")}</b>
-            <div className="muted">{role.r === "admin" ? "Administrador" : "Funcionário"}</div>
-            {slow && <div className="muted" style={{ marginTop: 6 }}>Dados podem estar desatualizados.</div>}
-            {role.r === "admin" && <VerComo id="ver-como-side" />}
-            {preview && <button className="btn sm" style={{ marginTop: 8, width: "100%" }} onClick={() => { verComo(null); router.push("/painel") }}>Voltar ao admin</button>}
-            <button className="btn sm" style={{ marginTop: 8, width: "100%" }} onClick={signOut}>Sair</button>
-          </div>
+          {slow && <div className="muted small" style={{ marginTop: "auto", padding: "0 8px 6px" }}>Dados podem estar desatualizados.</div>}
+          <button type="button" className="who cfg-btn" style={slow ? { marginTop: 0 } : undefined} onClick={() => openM("config")} aria-label="Configurações">
+            {I.gear}
+            <span className="main">
+              <b>{role.f?.nome || (me?.isOwner ? "Proprietário" : "Administrador")}</b>
+              <span className="muted">Configurações</span>
+            </span>
+          </button>
         </aside>
         <main>
           <div className="wrap">{children}</div>

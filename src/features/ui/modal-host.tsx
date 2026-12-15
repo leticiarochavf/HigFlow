@@ -10,7 +10,7 @@ import { DespForm } from "@/features/financeiro/desp-form";
 import { OSForm } from "@/features/os/os-form";
 import { OSView } from "@/features/os/os-view";
 import { ContratoForm } from "@/features/recorrencia/contrato-form";
-import { MaisSheet } from "@/features/shell/app-shell";
+import { ConfigSheet, MaisSheet } from "@/features/shell/app-shell";
 import { ServForm } from "@/features/servicos/serv-form";
 import { Assistente } from "@/features/tecnico/assistente";
 import { useUI, type ModalKind } from "./ui-provider";
@@ -18,7 +18,7 @@ import { useUI, type ModalKind } from "./ui-provider";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const MODALS: Record<ModalKind, ComponentType<any>> = {
   osView: OSView, osForm: OSForm, cliForm: ClienteForm, cliView: ClienteView, contratoForm: ContratoForm,
-  despForm: DespForm, funcForm: FuncForm, servForm: ServForm, vincular: Vincular, mais: MaisSheet, assistente: Assistente, cliImport: ImportarClientes,
+  despForm: DespForm, funcForm: FuncForm, servForm: ServForm, vincular: Vincular, mais: MaisSheet, assistente: Assistente, cliImport: ImportarClientes, config: ConfigSheet,
 };
 
 export function ModalHost() {
