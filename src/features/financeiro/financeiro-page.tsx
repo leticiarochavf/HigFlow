@@ -6,7 +6,7 @@ import { Empty, MonthNav } from "@/components/ui";
 import { pagarComissao } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { comissaoDe } from "@/features/data/derived";
-import { OSRow } from "@/features/os/os-row";
+import { AReceberSection } from "@/features/os/a-receber";
 import { useUI } from "@/features/ui/ui-provider";
 import { FORMAS, MESL, brl, fmtDC, mk, shiftMes, today } from "@/lib/format";
 import { Bars } from "./bars";
@@ -20,7 +20,6 @@ export function FinanceiroPage() {
   const doMes = concl.filter((o) => mk(o.data) === m);
   const fat = doMes.reduce((a, o) => a + (o.total || 0), 0);
   const rec = d.os.filter((o) => o.pagamento.status === "pago" && mk(o.pagamento.pagoEm) === m).reduce((a, o) => a + (o.total || 0), 0);
-  const aRec = concl.filter((o) => o.pagamento.status !== "pago").sort((a, b) => a.data.localeCompare(b.data));
   const desp = data.despesas.filter((x) => mk(x.data) === m).sort((a, b) => b.data.localeCompare(a.data));
   const despT = desp.reduce((a, x) => a + (x.valor || 0), 0);
 
@@ -153,14 +152,7 @@ export function FinanceiroPage() {
             <div className="card"><Empty title="Nenhuma despesa lançada" text="Lance produtos, combustível, manutenção e outras saídas." /></div>
           )}
         </section>
-        <section className="sec">
-          <div className="sec-h"><h2>Contas a receber</h2><span className="num" style={{ fontWeight: 700 }}>{brl(aRec.reduce((a, o) => a + (o.total || 0), 0))}</span></div>
-          {aRec.length ? (
-            <div className="card list">{aRec.map((o) => <OSRow key={o.id} o={o} />)}</div>
-          ) : (
-            <div className="card"><Empty title="Tudo recebido" text="Nenhum serviço concluído aguardando pagamento." /></div>
-          )}
-        </section>
+        <AReceberSection title="Contas a receber" />
       </div>
     </>
   );

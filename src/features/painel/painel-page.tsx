@@ -5,6 +5,7 @@ import { I } from "@/components/icons";
 import { Mark, Wordmark } from "@/components/brand";
 import { Empty } from "@/components/ui";
 import { useData } from "@/features/data/data-provider";
+import { AReceberSection, useAReceber } from "@/features/os/a-receber";
 import { OSGrouped, OSRow } from "@/features/os/os-row";
 import { LembretesAmanha } from "@/features/lembretes/lembretes-amanha";
 import { RetornoList } from "@/features/recorrencia/retorno-list";
@@ -22,11 +23,7 @@ export function PainelPage() {
 
   const hoje = d.os.filter((o) => o.data === t && o.status !== "cancelada");
   const prox = d.os.filter((o) => o.data > t && o.data <= addDays(t, 7) && o.status !== "cancelada");
-  const naoPagas = d.os
-    .filter((o) => o.status !== "cancelada" && o.pagamento.status !== "pago")
-    .sort((a, b) => a.data.localeCompare(b.data) || (a.hora || "").localeCompare(b.hora || ""));
-  const aReceber = naoPagas.reduce((a, o) => a + (o.total || 0), 0);
-  const aReceberFeito = naoPagas.filter((o) => o.status === "concluida").reduce((a, o) => a + (o.total || 0), 0);
+  const { total: aReceber, feito: aReceberFeito } = useAReceber();
   const fat = d.os.filter((o) => o.status === "concluida" && mk(o.data) === m).reduce((a, o) => a + (o.total || 0), 0);
   const semCadastro = !data.servicos.length;
   const dataExtenso = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
@@ -68,13 +65,7 @@ export function PainelPage() {
 
       <LembretesAmanha />
 
-      <section className="sec">
-        <div className="sec-h">
-          <h2>A receber · {naoPagas.length} OS</h2>
-          <span className="num" style={{ fontWeight: 700 }}>Total {brl(aReceber)}</span>
-        </div>
-        <OSGrouped list={naoPagas} emptyTitle="Nada a receber" emptyText="Todas as OS marcadas já estão pagas." />
-      </section>
+      <AReceberSection />
 
       <div className="grid2">
         <section className="sec">
