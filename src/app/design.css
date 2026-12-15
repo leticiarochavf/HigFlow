@@ -227,6 +227,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--green);outline-o
 .sheet{background:var(--bg);width:min(620px,100%);max-height:calc(100vh - 40px);border-radius:16px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .sh-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line);background:var(--surface)}
 .sh-b{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:16px}
+.sh-b>*{flex-shrink:0}
 .sh-f{padding:12px 18px;border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 @media (max-width:640px){
   .ov{align-items:flex-end;padding:0}
