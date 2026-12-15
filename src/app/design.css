@@ -272,3 +272,21 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .bal.eu{align-self:flex-end;background:var(--green-soft);color:var(--green-dark);font-weight:600;border-bottom-right-radius:4px}
 .chat-op{margin-top:6px}
 .chat-op .btn{white-space:normal;text-align:left}
+
+/* ---------- notificações (sininho) ---------- */
+.bell-ic{position:relative;display:inline-flex}
+.bell-ic svg{width:20px;height:20px}
+.bell-n{position:absolute;top:-6px;right:-8px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--danger);color:#fff;font-size:.66rem;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--surface)}
+.bell-mob{display:none}
+@media (max-width:899px){
+  .bell-side{display:none}
+  .bell-mob{display:inline-flex;position:fixed;z-index:40;top:calc(8px + env(safe-area-inset-top,0px));right:max(12px,env(safe-area-inset-right,0px));width:38px;height:38px;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--fg);box-shadow:var(--shadow);cursor:pointer}
+}
+.row.notif{align-items:flex-start}
+.row.notif .s{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.row.notif.nova{background:var(--green-50)}
+.notif-ic{flex:none;width:34px;height:34px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--muted)}
+.notif-ic svg{width:18px;height:18px}
+.notif-ic.t-acesso{background:var(--warn-soft);color:var(--warn)}
+.notif-ic.t-pago,.notif-ic.t-comissao,.notif-ic.t-concluida{background:var(--green-soft);color:var(--green-dark)}
+.notif-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--danger);margin-left:6px;vertical-align:middle}

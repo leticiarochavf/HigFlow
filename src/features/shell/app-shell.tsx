@@ -8,6 +8,7 @@ import { I } from "@/components/icons";
 import { Sheet, Toasts } from "@/components/ui";
 import { Pending } from "@/features/auth/pending";
 import { useData } from "@/features/data/data-provider";
+import { Sininho } from "@/features/notificacoes/notificacoes";
 import { ModalHost } from "@/features/ui/modal-host";
 import { useUI } from "@/features/ui/ui-provider";
 import { EMPRESA } from "@/lib/format";
@@ -171,6 +172,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {nav.map(([href, label, icn]) => (
             <Link key={href} href={href} className="nav-a" aria-current={pathname === href ? "page" : undefined}>{icn} {label}</Link>
           ))}
+          <Sininho className="nav-a bell-side" rotulo />
           {slow && <div className="muted small" style={{ marginTop: "auto", padding: "0 8px 6px" }}>Dados podem estar desatualizados.</div>}
           <button type="button" className="who cfg-btn" style={slow ? { marginTop: 0 } : undefined} onClick={() => openM("config")} aria-label="Configurações">
             {I.gear}
@@ -181,6 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
         </aside>
         <main>
+          <Sininho className="bell-mob" />
           <div className="wrap">{children}</div>
         </main>
         <nav className="bnav" aria-label="Navegação">
