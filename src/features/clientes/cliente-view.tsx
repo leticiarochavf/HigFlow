@@ -30,6 +30,7 @@ export function ClienteView({ id }: { id: string }) {
     >
       <dl className="kv">
         <dt>Telefone</dt><dd>{c.telefone || "—"}</dd>
+        {c.cpf && <><dt>CPF</dt><dd>{c.cpf}</dd></>}
         <dt>Endereço</dt><dd>{endTxt(c) || "—"}</dd>
         {c.obs && <><dt>Obs.</dt><dd style={{ whiteSpace: "pre-wrap" }}>{c.obs}</dd></>}
         <dt>Total gasto</dt><dd className="num"><b>{brl(tot)}</b></dd>

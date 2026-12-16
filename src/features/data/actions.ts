@@ -36,7 +36,7 @@ export const saveCliente = async (id: string | undefined, c: Partial<Cliente>) =
   const p = await geocodificar(c).catch(() => null);
   return mut(["clientes"], async () => {
     const row = {
-      nome: String(c.nome || "").trim(), telefone: c.telefone || "", endereco: c.endereco || "", bairro: c.bairro || "",
+      nome: String(c.nome || "").trim(), telefone: c.telefone || "", cpf: c.cpf || "", endereco: c.endereco || "", bairro: c.bairro || "",
       cidade: c.cidade || "", maps_url: c.mapsUrl || "", obs: c.obs || "",
       ...(p ? { lat: p.lat, lng: p.lng } : {}),
     };
@@ -63,7 +63,7 @@ export const importarClientes = (cs: Omit<Cliente, "id" | "criadoEm">[]) =>
     const rows = cs.map((c) => {
       const dm = coordsDe(c.mapsUrl)?.split(",").map(Number);
       return {
-        nome: c.nome.trim(), telefone: c.telefone, endereco: c.endereco, bairro: c.bairro, cidade: c.cidade,
+        nome: c.nome.trim(), telefone: c.telefone, cpf: c.cpf || "", endereco: c.endereco, bairro: c.bairro, cidade: c.cidade,
         maps_url: c.mapsUrl, obs: c.obs, lat: dm ? dm[0] : null, lng: dm ? dm[1] : null,
       };
     });

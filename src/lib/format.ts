@@ -75,6 +75,16 @@ export const durOS = (o: Pick<OS, "duracao">) => (Number(o.duracao) > 0 ? Number
 
 /* ---------- texto ---------- */
 export const digits = (s: string | null | undefined) => String(s || "").replace(/\D/g, "");
+/** Máscara 000.000.000-00 enquanto digita. */
+export const fmtCpf = (s: string) =>
+  digits(s).slice(0, 11).replace(/^(\d{3})(\d)/, "$1.$2").replace(/^(\d{3})\.(\d{3})(\d)/, "$1.$2.$3").replace(/\.(\d{3})(\d{1,2})$/, ".$1-$2");
+/** Confere os dígitos verificadores do CPF. */
+export const cpfOk = (s: string) => {
+  const d = digits(s);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const dv = (n: number) => { let t = 0; for (let i = 0; i < n; i++) t += Number(d[i]) * (n + 1 - i); const r = (t * 10) % 11; return r === 10 ? 0 : r };
+  return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
+};
 export const norm = (s: string | null | undefined) =>
   String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 export const firstName = (s: string | null | undefined) => String(s || "").trim().split(/\s+/)[0] || "";
