@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { I } from "@/components/icons";
 import { Confirm, Empty, Field, FormasOptions, PgPill, Pill, Sheet, Swatches, WaBtn } from "@/components/ui";
 import { deleteOS, patchOS } from "@/features/data/actions";
@@ -8,18 +8,20 @@ import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
 import {
   EMPRESA, FORMAS, UNID, brl, corOS, destino, durOS, endTxt, firstName, fmtData, fmtDC, fmtHm, hm, isUrl, mapsLink,
-  numOS, relDia, rotaLink, rotuloNf, temNf, today,
+  numOS, relDia, rotaLink, rotuloNf, temNf, today, waLink,
 } from "@/lib/format";
 import type { StatusOS } from "@/types/domain";
 import { NfBox } from "./nf-box";
 import { Notas } from "./notas";
-import { abrirRecibo, textoOS } from "./recibo";
+import { carregarLogo, nomeArquivo, pdfOS, textoOS } from "./recibo";
 
 export function OSView({ id }: { id: string }) {
   const { data, d, role } = useData();
   const { run, closeM, openM, toast } = useUI();
   const o = data.os.find((x) => x.id === id);
   const [forma, setForma] = useState(o?.pagamento.forma || "pix");
+  const [gerando, setGerando] = useState(false);
+  useEffect(() => void carregarLogo(), []);
 
   if (!o) return <Sheet title="OS"><Empty title="Esta OS foi excluída" /></Sheet>;
   const c = d.cli[o.clienteId];
@@ -36,6 +38,59 @@ export function OSView({ id }: { id: string }) {
   const msg = `Olá ${firstName(c?.nome)}! Aqui é da ${EMPRESA}. Confirmando sua ${o.itens.map((i) => i.nome.toLowerCase()).join(", ")} ${
     relDia(o.data).toLowerCase() === "hoje" ? "hoje" : "em " + fmtDC(o.data)
   }${o.hora ? " às " + o.hora : ""}.`;
+
+  const equipe = o.funcionarioIds.map((i) => d.func[i]?.nome).filter(Boolean).join(", ");
+  const baixar = (url: string, nome: string) => {
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = nome;
+    a.click();
+  };
+
+  /** Abre o PDF numa nova aba (dá para imprimir ou salvar); se o navegador bloquear, baixa o arquivo. */
+  async function verPdf() {
+    const w = window.open("", "_blank");
+    setGerando(true);
+    try {
+      const url = URL.createObjectURL(await pdfOS(o!, c, equipe));
+      if (w) w.location.href = url;
+      else baixar(url, nomeArquivo(o!, c));
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      w?.close();
+      toast("Não consegui gerar o PDF", "err");
+    } finally {
+      setGerando(false);
+    }
+  }
+
+  /** No celular abre o compartilhar (escolher WhatsApp e o cliente); no computador baixa o PDF e abre a conversa. */
+  async function enviarPdf() {
+    setGerando(true);
+    try {
+      const nome = nomeArquivo(o!, c);
+      const blob = await pdfOS(o!, c, equipe);
+      const file = new File([blob], nome, { type: "application/pdf" });
+      if (navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: nome });
+        } catch (e) {
+          if ((e as Error).name !== "AbortError") throw e;
+        }
+        return;
+      }
+      const url = URL.createObjectURL(blob);
+      baixar(url, nome);
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      const wa = waLink(c?.telefone, `${textoOS(o!, c)}\n\nSegue o PDF em anexo.`);
+      if (wa) window.open(wa, "_blank", "noopener");
+      toast(wa ? "PDF baixado: anexe na conversa do WhatsApp" : "PDF baixado (cliente sem telefone)");
+    } catch {
+      toast("Não consegui enviar o PDF", "err");
+    } finally {
+      setGerando(false);
+    }
+  }
 
   const footer = (
     <>
@@ -97,16 +152,12 @@ export function OSView({ id }: { id: string }) {
 
       {o.status !== "cancelada" && (
         <div className="acts">
-          <button
-            className="btn sm"
-            onClick={() => {
-              const equipe = o.funcionarioIds.map((i) => d.func[i]?.nome).filter(Boolean).join(", ");
-              if (!abrirRecibo(o, c, equipe)) toast("Libere pop-ups do navegador para abrir o recibo", "err");
-            }}
-          >
-            {I.os} {o.pagamento.status === "pago" ? "Gerar recibo" : "Imprimir OS"}
+          <button className="btn sm" disabled={gerando} onClick={verPdf}>
+            {I.os} {o.pagamento.status === "pago" ? "Recibo em PDF" : "OS em PDF"}
           </button>
-          <WaBtn tel={c?.telefone} msg={textoOS(o, c)} label="Enviar OS ao cliente" sm />
+          <button className="btn sm pri" disabled={gerando} onClick={enviarPdf}>
+            {I.chat} Enviar PDF ao cliente
+          </button>
         </div>
       )}
 

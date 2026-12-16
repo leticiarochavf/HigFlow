@@ -1,8 +1,6 @@
 import { EMPRESA, FORMAS, UNID, brl, endTxt, fmtData, fmtDC, numOS, today } from "@/lib/format";
+import { A4, Pdf } from "@/lib/pdf";
 import type { Cliente, OS } from "@/types/domain";
-
-const esc = (s: unknown) =>
-  String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
 
 const subtotal = (it: OS["itens"][number]) => (Number(it.qtd) || 0) * (Number(it.preco) || 0);
 const qtdTxt = (it: OS["itens"][number]) => `${it.qtd}${UNID[it.unidade] && it.unidade !== "un" ? " " + UNID[it.unidade] : ""}`;
@@ -65,55 +63,131 @@ export function textoOS(o: OS, c: Cliente | undefined): string {
   return linhas.filter((l) => l !== null).join("\n");
 }
 
-/** Documento HTML do recibo (se pago) ou da ordem de serviço, pronto para imprimir/salvar em PDF. */
-export function htmlRecibo(o: OS, c: Cliente | undefined, equipe: string): string {
+/* ---------- PDF ---------- */
+const LOGO = { src: "/recibo-logo.jpg", w: 405, h: 200 };
+const FAIXA: [number, number, number] = [23, 38, 28]; // mesma cor do fundo do logo
+const CINZA: [number, number, number] = [102, 102, 102];
+const BRANCO: [number, number, number] = [255, 255, 255];
+
+let logoBytes: Promise<Uint8Array | null> | null = null;
+/** Baixa o logo uma vez só (chamar cedo deixa o compartilhamento mais rápido). */
+export function carregarLogo() {
+  logoBytes ??= fetch(LOGO.src)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
+    .then((b) => new Uint8Array(b))
+    .catch(() => ((logoBytes = null), null));
+  return logoBytes;
+}
+
+export const nomeArquivo = (o: OS, c: Cliente | undefined) =>
+  `${o.pagamento.status === "pago" ? "Recibo" : "OS"} ${numOS(o.numero).replace("OS ", "")} - ${(c?.nome || "cliente").replace(/[\\/:*?"<>|]+/g, "")}.pdf`;
+
+/** PDF do recibo (se pago) ou da ordem de serviço, com o logo no topo. */
+export async function pdfOS(o: OS, c: Cliente | undefined, equipe: string): Promise<Blob> {
   const pago = o.pagamento.status === "pago";
-  const titulo = pago ? "Recibo" : "Ordem de serviço";
   const forma = FORMAS[o.pagamento.forma] || "";
-  const servicos = o.itens.map((i) => i.nome).join(", ");
-  const linhas = o.itens
-    .map((it) => `<tr><td>${esc(it.nome)}</td><td class="n">${esc(qtdTxt(it))}</td><td class="n">${esc(brl(Number(it.preco) || 0))}</td><td class="n">${esc(brl(subtotal(it)))}</td></tr>`)
-    .join("");
+  const doc = new Pdf();
+  const M = 40, R = A4.w - M, LARG = R - M;
+  let y = 0;
+  const cabe = (h: number) => {
+    if (y + h > A4.h - 40) {
+      doc.addPage();
+      y = 40;
+    }
+  };
 
-  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(`${titulo} ${numOS(o.numero)} - ${c?.nome || ""}`)}</title>
-<style>
-*{box-sizing:border-box}body{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111;margin:0;padding:24px;max-width:780px;margin-inline:auto}
-header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #111;padding-bottom:10px;margin-bottom:16px}
-h1{font-size:22px;margin:0}h2{font-size:18px;margin:0;text-align:right}.muted{color:#555}.small{font-size:12px}
-.box{border:1px solid #ccc;border-radius:6px;padding:10px 12px;margin-bottom:14px}.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#666}
-table{width:100%;border-collapse:collapse;margin-bottom:14px}th,td{padding:7px 6px;border-bottom:1px solid #ddd;text-align:left}th{font-size:12px;color:#555}.n{text-align:right;white-space:nowrap}
-tfoot td{border-bottom:0}.tot td{font-weight:700;font-size:16px;border-top:2px solid #111}
-.decl{margin:18px 0}.ass{margin-top:56px;display:flex;justify-content:center}.ass div{border-top:1px solid #111;padding-top:4px;min-width:280px;text-align:center}
-.bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:16px}.bar button{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #111;background:#111;color:#fff;cursor:pointer}.bar button.sec{background:#fff;color:#111}
-@media print{body{padding:0}.bar{display:none}}
-</style></head><body>
-<div class="bar"><button class="sec" onclick="window.close()">Fechar</button><button onclick="window.print()">Imprimir / salvar PDF</button></div>
-<header><div><h1>${esc(EMPRESA)}</h1></div><div><h2>${esc(titulo)}</h2><div class="muted" style="text-align:right">${esc(numOS(o.numero))}</div></div></header>
-<div class="box"><div class="lbl">Cliente</div><b>${esc(c?.nome || "—")}</b>
-${c?.telefone ? `<div class="small">${esc(c.telefone)}</div>` : ""}${endTxt(c) ? `<div class="small">${esc(endTxt(c))}</div>` : ""}</div>
-<div class="box"><div class="lbl">Serviço</div>${esc(fmtData(o.data))}${o.hora ? " às " + esc(o.hora) : ""}${o.concluidaEm ? ` · concluído em ${esc(fmtDC(o.concluidaEm))}` : ""}
-${equipe ? `<div class="small muted">Equipe: ${esc(equipe)}</div>` : ""}</div>
-<table><thead><tr><th>Serviço</th><th class="n">Qtd</th><th class="n">Valor un.</th><th class="n">Subtotal</th></tr></thead><tbody>${linhas}</tbody>
-<tfoot>${o.desconto > 0 ? `<tr><td colspan="3">Desconto</td><td class="n">− ${esc(brl(o.desconto))}</td></tr>` : ""}
-<tr class="tot"><td colspan="3">Total</td><td class="n">${esc(brl(o.total))}</td></tr></tfoot></table>
-${
-  pago
-    ? `<p class="decl">Recebemos de <b>${esc(c?.nome || "—")}</b> a quantia de <b>${esc(brl(o.total))}</b> (${esc(porExtenso(o.total))}), referente a ${esc(servicos.toLowerCase())}${forma ? `, pago via ${esc(forma.toLowerCase())}` : ""} em ${esc(fmtDC(o.pagamento.pagoEm))}.</p>`
-    : `<p class="decl"><b>Pagamento pendente</b>${forma ? ` · forma prevista: ${esc(forma)}` : ""}.</p>`
-}
-${o.obs ? `<div class="box"><div class="lbl">Observações</div><div style="white-space:pre-wrap">${esc(o.obs)}</div></div>` : ""}
-<div class="ass"><div>${esc(EMPRESA)}</div></div>
-<p class="small muted" style="text-align:center;margin-top:24px">Emitido em ${esc(fmtDC(today()))}</p>
-</body></html>`;
-}
+  // Faixa do topo com o logo
+  doc.rect(0, 0, A4.w, 118, FAIXA);
+  const logo = await carregarLogo();
+  if (logo) doc.image(logo, LOGO.w, LOGO.h, M, 20, 78 * (LOGO.w / LOGO.h), 78);
+  else doc.text(M, 68, EMPRESA, { size: 26, bold: true, color: BRANCO });
+  doc.text(R, 54, pago ? "RECIBO" : "ORDEM DE SERVIÇO", { size: 18, bold: true, color: BRANCO, align: "right" });
+  doc.text(R, 74, numOS(o.numero), { size: 12, color: BRANCO, align: "right" });
+  doc.text(R, 92, `Emitido em ${fmtDC(today())}`, { size: 9, color: [190, 205, 195], align: "right" });
+  y = 150;
 
-/** Abre o recibo numa nova aba (o usuário imprime ou salva em PDF pelo navegador). */
-export function abrirRecibo(o: OS, c: Cliente | undefined, equipe: string): boolean {
-  const w = window.open("", "_blank");
-  if (!w) return false;
-  w.document.open();
-  w.document.write(htmlRecibo(o, c, equipe));
-  w.document.close();
-  return true;
+  const rotulo = (t: string) => {
+    doc.text(M, y, t.toUpperCase(), { size: 8, bold: true, color: CINZA });
+    y += 15;
+  };
+  const linhas = (t: string, o2: { size?: number; bold?: boolean; color?: [number, number, number] } = {}) => {
+    const sz = o2.size ?? 10;
+    for (const l of doc.wrap(t, LARG, sz, o2.bold)) {
+      cabe(sz + 4);
+      doc.text(M, y, l, { ...o2, size: sz });
+      y += sz + 4;
+    }
+  };
+
+  rotulo("Cliente");
+  linhas(c?.nome || "—", { size: 13, bold: true });
+  if (c?.telefone) linhas(c.telefone, { color: CINZA });
+  if (endTxt(c)) linhas(endTxt(c), { color: CINZA });
+  y += 10;
+
+  rotulo("Serviço");
+  linhas(`${fmtData(o.data)}${o.hora ? " às " + o.hora : ""}${o.concluidaEm ? ` · concluído em ${fmtDC(o.concluidaEm)}` : ""}`);
+  if (equipe) linhas(`Equipe: ${equipe}`, { color: CINZA });
+  y += 14;
+
+  // Tabela de itens
+  const cQ = 360, cV = 460;
+  const cab = () => {
+    doc.text(M, y, "SERVIÇO", { size: 8, bold: true, color: CINZA });
+    doc.text(cQ, y, "QTD", { size: 8, bold: true, color: CINZA, align: "right" });
+    doc.text(cV, y, "VALOR UN.", { size: 8, bold: true, color: CINZA, align: "right" });
+    doc.text(R, y, "SUBTOTAL", { size: 8, bold: true, color: CINZA, align: "right" });
+    y += 6;
+    doc.line(M, y, R, y, [17, 17, 17], 1);
+    y += 15;
+  };
+  cab();
+  for (const it of o.itens) {
+    const nome = doc.wrap(it.nome, 220, 10);
+    const pg = doc.page;
+    cabe(nome.length * 14 + 8);
+    if (doc.page !== pg) cab();
+    nome.forEach((l, i) => doc.text(M, y + i * 14, l));
+    doc.text(cQ, y, qtdTxt(it), { align: "right" });
+    doc.text(cV, y, brl(Number(it.preco) || 0), { align: "right" });
+    doc.text(R, y, brl(subtotal(it)), { align: "right" });
+    y += nome.length * 14 - 4;
+    doc.line(M, y, R, y);
+    y += 14;
+  }
+  cabe(50);
+  if (o.desconto > 0) {
+    doc.text(M, y, "Desconto");
+    doc.text(R, y, "− " + brl(o.desconto), { align: "right" });
+    y += 18;
+  }
+  doc.line(M, y - 10, R, y - 10, [17, 17, 17], 1.4);
+  y += 6;
+  doc.text(M, y, "Total", { size: 14, bold: true });
+  doc.text(R, y, brl(o.total), { size: 14, bold: true, align: "right" });
+  y += 30;
+
+  if (pago) {
+    linhas(
+      `Recebemos de ${c?.nome || "—"} a quantia de ${brl(o.total)} (${porExtenso(o.total)}), referente a ${o.itens.map((i) => i.nome).join(", ").toLowerCase()}${forma ? `, pago via ${forma.toLowerCase()}` : ""} em ${fmtDC(o.pagamento.pagoEm)}.`,
+      { size: 11 },
+    );
+  } else {
+    linhas(`Pagamento pendente${forma ? ` · forma prevista: ${forma}` : ""}.`, { size: 11, bold: true });
+  }
+  y += 10;
+
+  if (o.obs) {
+    cabe(40);
+    rotulo("Observações");
+    linhas(o.obs);
+    y += 10;
+  }
+
+  cabe(80);
+  y += 50;
+  doc.line(A4.w / 2 - 130, y, A4.w / 2 + 130, y, [17, 17, 17], 0.8);
+  doc.text(A4.w / 2, y + 14, EMPRESA, { size: 10, align: "center" });
+
+  return doc.build();
 }
