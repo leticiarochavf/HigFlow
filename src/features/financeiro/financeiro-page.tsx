@@ -93,10 +93,12 @@ export function FinanceiroPage() {
               <span className="lbl">Ver por dia</span>
               <input id="fin-dia" type="date" value={dia} onChange={(e) => setDia(e.target.value || today())} style={{ width: "auto", minHeight: 36, padding: "6px 10px" }} />
             </div>
-            <div className="sec-h small"><span>Faturado <span className="muted">· {doDia.length} OS concluída{doDia.length === 1 ? "" : "s"}</span></span><b className="num">{brl(diaFa)}</b></div>
-            <div className="sec-h small"><span>Recebido</span><b className="num">{brl(diaRec)}</b></div>
-            <div className="sec-h small"><span>Saídas <span className="muted">· despesas + comissões</span></span><b className="num">{brl(diaDe + diaCo)}</b></div>
-            <div className="sec-h small"><span>Saldo</span><b className="num" style={{ color: diaFa - diaDe - diaCo < 0 ? "var(--danger)" : undefined }}>{brl(diaFa - diaDe - diaCo)}</b></div>
+            <div className="kpis" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>
+              <div className="card kpi hl"><span className="lbl">Faturado</span><span className="v">{brl(diaFa)}</span><span className="d">{doDia.length} OS concluída{doDia.length === 1 ? "" : "s"}</span></div>
+              <div className="card kpi"><span className="lbl">Recebido</span><span className="v">{brl(diaRec)}</span><span className="d">entrou no caixa</span></div>
+              <div className="card kpi"><span className="lbl">Saídas</span><span className="v">{brl(diaDe + diaCo)}</span><span className="d">despesas + comissões</span></div>
+              <div className="card kpi"><span className="lbl">Saldo</span><span className="v" style={{ color: diaFa - diaDe - diaCo < 0 ? "var(--danger)" : undefined }}>{brl(diaFa - diaDe - diaCo)}</span><span className="d">faturado − saídas</span></div>
+            </div>
           </div>
         </section>
         <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
