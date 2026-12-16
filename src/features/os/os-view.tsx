@@ -13,10 +13,11 @@ import {
 import type { StatusOS } from "@/types/domain";
 import { NfBox } from "./nf-box";
 import { Notas } from "./notas";
+import { abrirRecibo, textoOS } from "./recibo";
 
 export function OSView({ id }: { id: string }) {
   const { data, d, role } = useData();
-  const { run, closeM, openM } = useUI();
+  const { run, closeM, openM, toast } = useUI();
   const o = data.os.find((x) => x.id === id);
   const [forma, setForma] = useState(o?.pagamento.forma || "pix");
 
@@ -93,6 +94,21 @@ export function OSView({ id }: { id: string }) {
           </tbody>
         </table>
       </div>
+
+      {o.status !== "cancelada" && (
+        <div className="acts">
+          <button
+            className="btn sm"
+            onClick={() => {
+              const equipe = o.funcionarioIds.map((i) => d.func[i]?.nome).filter(Boolean).join(", ");
+              if (!abrirRecibo(o, c, equipe)) toast("Libere pop-ups do navegador para abrir o recibo", "err");
+            }}
+          >
+            {I.os} {o.pagamento.status === "pago" ? "Gerar recibo" : "Imprimir OS"}
+          </button>
+          <WaBtn tel={c?.telefone} msg={textoOS(o, c)} label="Enviar OS ao cliente" sm />
+        </div>
+      )}
 
       {isAdmin && (
         <div className="fset">
