@@ -37,7 +37,7 @@ export function ServForm({ s: s0 }: { s?: Servico }) {
       footer={<><button className="btn" onClick={closeM}>Cancelar</button><button className="btn pri" onClick={salvar}>Salvar</button></>}
     >
       <div className="f">
-        <Field label="Nome" hint="O valor é informado em cada OS, na hora de cadastrar o serviço para o cliente."><input id="s-nome" placeholder="Ex.: Higienização de sofá" value={f.nome} onChange={(e) => s("nome", e.target.value)} /></Field>
+        <Field label="Nome" hint="O valor é informado em cada OS, na hora de cadastrar o serviço para o cliente."><input id="s-nome" placeholder="EX.: HIGIENIZAÇÃO DE SOFÁ" value={f.nome} onChange={(e) => s("nome", e.target.value.toLocaleUpperCase("pt-BR"))} /></Field>
         <div className="fr">
           <Field label="Cobrado por">
             <select id="s-un" value={f.unidade} onChange={(e) => s("unidade", e.target.value as Unidade)}>

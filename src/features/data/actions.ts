@@ -76,7 +76,7 @@ export const deleteCliente = (id: string) => mut(["clientes"], () => ok(sb().fro
 export const saveServico = (id: string | undefined, s: Partial<Servico>) =>
   mut(["servicos"], async () => {
     const row = {
-      nome: String(s.nome || "").trim(), unidade: s.unidade || "un",
+      nome: String(s.nome || "").trim().toLocaleUpperCase("pt-BR"), unidade: s.unidade || "un",
       retorno_meses: Number(s.retornoMeses) || 0, duracao_min: Number(s.duracaoMin) || 120, cor: s.cor || "verde", ativo: s.ativo !== false,
     };
     await ok(id ? sb().from("servicos").update(row).eq("id", id) : sb().from("servicos").insert(row));
@@ -84,7 +84,7 @@ export const saveServico = (id: string | undefined, s: Partial<Servico>) =>
 export const deleteServico = (id: string) => mut(["servicos"], () => ok(sb().from("servicos").delete().eq("id", id)));
 export const seedServicos = (base: Array<[string, string, number, string]>) =>
   mut(["servicos"], () =>
-    ok(sb().from("servicos").insert(base.map(([nome, unidade, retorno_meses, cor]) => ({ nome, unidade, retorno_meses, cor, duracao_min: 120, ativo: true })))),
+    ok(sb().from("servicos").insert(base.map(([nome, unidade, retorno_meses, cor]) => ({ nome: nome.toLocaleUpperCase("pt-BR"), unidade, retorno_meses, cor, duracao_min: 120, ativo: true })))),
   );
 
 /* ---------- funcionários e acesso ---------- */
