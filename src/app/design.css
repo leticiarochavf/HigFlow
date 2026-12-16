@@ -152,6 +152,9 @@ details.dt table{margin-top:8px}
 .ag-blk .h{font-size:.74rem;font-weight:700;font-variant-numeric:tabular-nums;opacity:.9}
 .ag-blk .c{font-weight:700;font-size:.9rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ag-blk .x{font-size:.78rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.9}
+.ag-blk.short{flex-direction:row;align-items:center;gap:6px;padding:3px 9px}
+.ag-blk.short .h{flex:none}
+.ag-blk.short .c{flex:1;min-width:0}
 .ag-blk.done{opacity:.6}
 .ag-blk.done .c{text-decoration:line-through}
 .sw{display:flex;gap:8px;flex-wrap:wrap}

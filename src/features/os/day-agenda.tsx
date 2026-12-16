@@ -129,7 +129,8 @@ export function DayAgenda({ list, day, setDay, showEquipe }: { list: OS[]; day: 
                   return (
                     <button
                       key={o.id}
-                      className={"ag-blk" + (o.status === "concluida" ? " done" : "")}
+                      className={"ag-blk" + (o.status === "concluida" ? " done" : "") + (hgt < 50 ? " short" : "")}
+                      title={`${fmtHm(b.start)}–${fmtHm(b.end)} · ${c?.nome || "Cliente removido"}`}
                       style={{ top, height: hgt, left: `calc(${b.col * w}% + 6px)`, width: `calc(${w}% - 8px)`, background: k.bg, borderColor: k.bd, color: k.fg }}
                       onClick={() => openM("osView", { id: o.id })}
                     >
