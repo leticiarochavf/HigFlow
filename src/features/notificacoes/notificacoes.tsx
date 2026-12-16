@@ -123,14 +123,21 @@ export function useNotificacoes() {
 
   const novas = lista.filter((n) => !vistas.has(n.id)).length;
 
-  const marcarVistas = useCallback(() => {
+  const gravar = useCallback((fn: (s: Set<string>) => void) => {
     if (!uid) return;
-    const ids = [...new Set([...lista.map((n) => n.id), ...lerVistas(uid)])].slice(0, MAX_VISTAS);
+    const atual = lerVistas(uid);
+    fn(atual);
+    // guarda só o que ainda está na lista (mais o resto até o limite)
+    const ativos = new Set(lista.map((n) => n.id));
+    const ids = [...atual].sort((x, y) => Number(ativos.has(y)) - Number(ativos.has(x))).slice(0, MAX_VISTAS);
     try { localStorage.setItem(chave(uid), JSON.stringify(ids)) } catch {}
     setVistas(new Set(ids));
   }, [uid, lista]);
 
-  return { lista, vistas, novas, marcarVistas };
+  const setLida = useCallback((id: string, lida: boolean) => gravar((s) => { if (lida) s.add(id); else s.delete(id) }), [gravar]);
+  const marcarTodas = useCallback((lida: boolean) => gravar((s) => { for (const n of lista) { if (lida) s.add(n.id); else s.delete(n.id) } }), [gravar, lista]);
+
+  return { lista, vistas, novas, setLida, marcarTodas };
 }
 
 /** Botão do sininho com o número de novidades. */
@@ -151,42 +158,63 @@ const quandoTxt = (s: string) => {
   return s.length > 10 ? `${r} ${new Date(s).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : r;
 };
 
-/** Painel (sheet) com a lista. Ao abrir, tudo passa a contar como visto; as novas ficam destacadas até fechar. */
+/** Painel (sheet) com a lista. Abrir não marca nada: a pessoa marca como lida/não lida (ou toca na notificação). */
 export function NotificacoesSheet() {
-  const { lista, vistas, marcarVistas } = useNotificacoes();
+  const { lista, vistas, novas, setLida, marcarTodas } = useNotificacoes();
   const { openM, closeM } = useUI();
   const router = useRouter();
-  const [novasAoAbrir] = useState(() => new Set(lista.filter((n) => !vistas.has(n.id)).map((n) => n.id)));
-
-  useEffect(() => { marcarVistas() }, [marcarVistas]);
+  const [aba, setAba] = useState<"nao" | "todas">(() => (novas ? "nao" : "todas"));
+  const mostrar = aba === "nao" ? lista.filter((n) => !vistas.has(n.id)) : lista;
 
   const abrir = (n: Notif) => {
+    setLida(n.id, true);
     if ("os" in n.abrir) openM("osView", { id: n.abrir.os });
     else { closeM(); router.push(n.abrir.rota) }
   };
 
   return (
     <Sheet title="Notificações">
-      {!lista.length ? (
-        <Empty title="Nada novo por aqui" text={`Pedidos de acesso, pagamentos e serviços dos últimos ${JANELA} dias aparecem aqui.`} />
+      <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+        <div className="chips" role="group" aria-label="Filtro">
+          <button type="button" className="chip" aria-pressed={aba === "nao"} onClick={() => setAba("nao")}>Não lidas{novas ? ` (${novas})` : ""}</button>
+          <button type="button" className="chip" aria-pressed={aba === "todas"} onClick={() => setAba("todas")}>Todas</button>
+        </div>
+        <span style={{ flex: 1 }} />
+        {novas > 0
+          ? <button type="button" className="btn sm" onClick={() => marcarTodas(true)}>{I.check} Marcar todas como lidas</button>
+          : lista.length > 0 && <button type="button" className="btn sm" onClick={() => marcarTodas(false)}>Marcar todas como não lidas</button>}
+      </div>
+      {!mostrar.length ? (
+        aba === "nao" && lista.length
+          ? <Empty title="Tudo lido" text="Nenhuma notificação não lida. Veja as antigas em Todas." />
+          : <Empty title="Nada novo por aqui" text={`Pedidos de acesso, pagamentos e serviços dos últimos ${JANELA} dias aparecem aqui.`} />
       ) : (
         <div className="card list">
-          {lista.map((n) => {
-            const nova = novasAoAbrir.has(n.id);
+          {mostrar.map((n) => {
+            const nova = !vistas.has(n.id);
             return (
-              <button key={n.id} className={"row notif" + (nova ? " nova" : "")} onClick={() => abrir(n)}>
-                <span className={"notif-ic t-" + n.tipo}>{I[ICONE[n.tipo]]}</span>
-                <div className="main">
-                  <div className="t">{n.titulo}{nova && <span className="notif-dot" aria-label="nova" />}</div>
-                  <div className="s">{n.texto}</div>
-                </div>
-                <span className="muted small" style={{ flexShrink: 0 }}>{quandoTxt(n.quando)}</span>
-              </button>
+              <div key={n.id} className={"row notif" + (nova ? " nova" : "")}>
+                <button type="button" className="notif-main" onClick={() => abrir(n)}>
+                  <span className={"notif-ic t-" + n.tipo}>{I[ICONE[n.tipo]]}</span>
+                  <div className="main">
+                    <div className="t">{n.titulo}{nova && <span className="notif-dot" aria-label="não lida" />}</div>
+                    <div className="s">{n.texto}</div>
+                    <div className="muted small">{quandoTxt(n.quando)}</div>
+                  </div>
+                </button>
+                <button
+                  type="button" className="icon-btn notif-tg"
+                  onClick={() => setLida(n.id, nova)}
+                  aria-label={nova ? "Marcar como lida" : "Marcar como não lida"} title={nova ? "Marcar como lida" : "Marcar como não lida"}
+                >
+                  {nova ? I.check : <span className="notif-dot vazio" />}
+                </button>
+              </div>
             );
           })}
         </div>
       )}
-      <div className="muted small" style={{ marginTop: 10 }}>Mostra os últimos {JANELA} dias. Pedidos de acesso ficam até serem liberados.</div>
+      <div className="muted small" style={{ marginTop: 10 }}>Mostra os últimos {JANELA} dias. Pedidos de acesso ficam até serem liberados. Toque em ✓ para marcar como lida, ou no círculo para voltar a não lida.</div>
     </Sheet>
   );
 }

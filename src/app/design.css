@@ -295,3 +295,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .notif-ic.t-acesso{background:var(--warn-soft);color:var(--warn)}
 .notif-ic.t-pago,.notif-ic.t-comissao,.notif-ic.t-concluida{background:var(--green-soft);color:var(--green-dark)}
 .notif-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--danger);margin-left:6px;vertical-align:middle}
+.row.notif{cursor:default;padding-right:8px}
+.notif-main{display:flex;align-items:flex-start;gap:12px;flex:1;min-width:0;background:none;border:0;padding:0;margin:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.notif-tg{flex:none;align-self:center}
+.notif-dot.vazio{background:none;border:2px solid var(--line-strong);width:12px;height:12px;margin:0}
