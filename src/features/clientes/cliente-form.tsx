@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Field, Sheet } from "@/components/ui";
 import { saveCliente } from "@/features/data/actions";
 import { useUI } from "@/features/ui/ui-provider";
-import { coordsDe, isUrl } from "@/lib/format";
+import { coordsDe, cpfOk, fmtCpf, isUrl } from "@/lib/format";
 import type { Cliente } from "@/types/domain";
 
 export function ClienteForm({ c }: { c?: Cliente }) {
   const { run, closeM } = useUI();
   const [f, setF] = useState(() => ({
-    nome: c?.nome || "", telefone: c?.telefone || "", endereco: c?.endereco || "", bairro: c?.bairro || "",
+    nome: c?.nome || "", telefone: c?.telefone || "", cpf: c?.cpf || "", endereco: c?.endereco || "", bairro: c?.bairro || "",
     cidade: c ? c.cidade : "Criciúma", mapsUrl: c?.mapsUrl || "", obs: c?.obs || "",
   }));
   const [err, setErr] = useState("");
@@ -18,6 +18,7 @@ export function ClienteForm({ c }: { c?: Cliente }) {
 
   async function salvar() {
     if (!f.nome.trim()) return setErr("Informe o nome.");
+    if (f.cpf && !cpfOk(f.cpf)) return setErr("CPF inválido. Confira os números ou deixe em branco.");
     try {
       await run(() => saveCliente(c?.id, f), c ? "Cliente atualizado" : "Cliente cadastrado");
       closeM();
@@ -32,6 +33,7 @@ export function ClienteForm({ c }: { c?: Cliente }) {
       <div className="f">
         <Field label="Nome"><input id="c-nome" value={f.nome} onChange={(e) => s("nome", e.target.value)} /></Field>
         <Field label="Telefone / WhatsApp" hint="Com DDD, ex.: 48 99999-0000"><input id="c-tel" type="tel" value={f.telefone} onChange={(e) => s("telefone", e.target.value)} /></Field>
+        <Field label="CPF (opcional)"><input id="c-cpf" inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={f.cpf} onChange={(e) => s("cpf", fmtCpf(e.target.value))} /></Field>
         <Field label="Endereço"><input id="c-end" value={f.endereco} onChange={(e) => s("endereco", e.target.value)} /></Field>
         <div className="fr">
           <Field label="Bairro"><input id="c-bai" value={f.bairro} onChange={(e) => s("bairro", e.target.value)} /></Field>

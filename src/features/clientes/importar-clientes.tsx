@@ -9,16 +9,17 @@ import { digits, norm } from "@/lib/format";
 import { lerPlanilha, type Tabela } from "@/lib/planilha";
 import type { Cliente } from "@/types/domain";
 
-type Campo = "" | "nome" | "telefone" | "endereco" | "numero" | "complemento" | "bairro" | "cidade" | "mapsUrl" | "obs";
+type Campo = "" | "nome" | "telefone" | "cpf" | "endereco" | "numero" | "complemento" | "bairro" | "cidade" | "mapsUrl" | "obs";
 
 const CAMPOS: [Campo, string][] = [
-  ["", "Ignorar"], ["nome", "Nome"], ["telefone", "Telefone"], ["endereco", "Endereço (rua)"], ["numero", "Número"],
+  ["", "Ignorar"], ["nome", "Nome"], ["telefone", "Telefone"], ["cpf", "CPF"], ["endereco", "Endereço (rua)"], ["numero", "Número"],
   ["complemento", "Complemento"], ["bairro", "Bairro"], ["cidade", "Cidade"], ["mapsUrl", "Link do Maps"], ["obs", "Observações"],
 ];
 
 /** Nomes de coluna comuns em outros sistemas → campo do HigFlow. */
 const APELIDOS: [Campo, RegExp][] = [
   ["nome", /^(nome|cliente|nome do cliente|nome completo|razao social|nome\/razao social)$/],
+  ["cpf", /(^cpf|cpf$)/],
   ["telefone", /(telefone|fone|celular|whats|^tel\b|^contato$)/],
   ["mapsUrl", /(maps|localiza|link|^url$)/],
   ["numero", /^(n|no|nº|n°|num|numero)$/],
@@ -51,6 +52,7 @@ function montar(linhas: Tabela, map: Campo[], cab: string[], cidadePadrao: strin
     return {
       nome: pega("nome").join(" ").replace(/\s+/g, " ").trim(),
       telefone: pega("telefone").join(" / "),
+      cpf: pega("cpf")[0] || "",
       endereco: [rua && num ? `${rua}, ${num}` : rua || (num ? `nº ${num}` : ""), comp].filter(Boolean).join(" - "),
       bairro: pega("bairro").join(" "),
       cidade: pega("cidade").join(" ") || cidadePadrao.trim(),
