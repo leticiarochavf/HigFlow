@@ -129,6 +129,7 @@ export function OSView({ id }: { id: string }) {
         <dd>{fmtData(o.data)} {o.hora ? `das ${o.hora} às ${fmtHm(hm(o.hora)! + durOS(o))}` : ""}</dd>
         <dt>Equipe</dt>
         <dd>{o.funcionarioIds.map((i) => d.func[i]?.nome).filter(Boolean).join(", ") || "—"}</dd>
+        {o.fechadoPor && <><dt>Fechado por</dt><dd>{d.func[o.fechadoPor]?.nome || "—"}</dd></>}
         {o.obs && <><dt>Obs.</dt><dd style={{ whiteSpace: "pre-wrap" }}>{o.obs}</dd></>}
         {o.concluidaEm && <><dt>Concluída</dt><dd>{fmtDC(o.concluidaEm)}</dd></>}
       </dl>

@@ -16,7 +16,7 @@ export function FuncForm({ f: f0 }: { f?: Funcionario }) {
   const [f, setF] = useState<Form>(() => ({
     nome: f0?.nome || "", telefone: f0?.telefone || "", funcao: f0 ? f0.funcao : "Técnico de higienização",
     admissao: f0?.admissao || "", comissaoTipo: f0?.comissaoTipo || "pct",
-    comissaoValor: f0 ? String(f0.comissaoValor || "") : "", papel: f0?.papel || "funcionario",
+    comissaoValor: f0 ? String(f0.comissaoValor || "") : "5", papel: f0?.papel || "funcionario",
     ativo: f0 ? f0.ativo : true, userId: f0?.userId ?? null,
   }));
   const [err, setErr] = useState("");
@@ -50,11 +50,11 @@ export function FuncForm({ f: f0 }: { f?: Funcionario }) {
           <div className="fr">
             <Field label="Tipo">
               <select id="f-ctipo" value={f.comissaoTipo} onChange={(e) => s("comissaoTipo", e.target.value as "pct" | "fixo")}>
-                <option value="pct">% do valor da OS</option>
-                <option value="fixo">Valor fixo por OS</option>
+                <option value="pct">% da venda fechada</option>
+                <option value="fixo">Valor fixo por serviço fechado</option>
               </select>
             </Field>
-            <Field label={f.comissaoTipo === "fixo" ? "Valor (R$)" : "Percentual (%)"} hint="Com mais de um na OS, o % é dividido">
+            <Field label={f.comissaoTipo === "fixo" ? "Valor (R$)" : "Percentual (%)"} hint="Vale para as OS em que ele aparece como Fechado por">
               <input id="f-cval" type="number" inputMode="decimal" min="0" step="0.01" value={f.comissaoValor} onChange={(e) => s("comissaoValor", e.target.value)} />
             </Field>
           </div>

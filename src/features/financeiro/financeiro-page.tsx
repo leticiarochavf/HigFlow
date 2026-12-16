@@ -5,7 +5,7 @@ import { I } from "@/components/icons";
 import { Empty, MonthNav } from "@/components/ui";
 import { pagarComissao } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
-import { comissaoDe } from "@/features/data/derived";
+import { comissaoDe, comissaoOS } from "@/features/data/derived";
 import { AReceberSection } from "@/features/os/a-receber";
 import { useUI } from "@/features/ui/ui-provider";
 import { FORMAS, MESL, brl, fmtDC, mk, shiftMes, today } from "@/lib/format";
@@ -25,7 +25,7 @@ export function FinanceiroPage() {
 
   const com = data.funcionarios
     .map((f) => {
-      const os = doMes.filter((o) => o.funcionarioIds.includes(f.id));
+      const os = doMes.filter((o) => o.fechadoPor === f.id);
       return { f, n: os.length, v: os.reduce((a, o) => a + comissaoDe(o, f), 0), pago: data.comissoes.find((c) => c.funcionarioId === f.id && c.mes === m) };
     })
     .filter((x) => x.n > 0);
@@ -37,7 +37,7 @@ export function FinanceiroPage() {
     const f = concl.filter((o) => mk(o.data) === k);
     const fa = f.reduce((a, o) => a + (o.total || 0), 0);
     const de = data.despesas.filter((x) => mk(x.data) === k).reduce((a, x) => a + (x.valor || 0), 0);
-    const co = f.reduce((a, o) => a + o.funcionarioIds.reduce((b, id) => b + comissaoDe(o, d.func[id]), 0), 0);
+    const co = f.reduce((a, o) => a + comissaoOS(o, d.func), 0);
     return { k, fa, sa: de + co };
   });
 
@@ -116,7 +116,7 @@ export function FinanceiroPage() {
                 {com.map((x) => (
                   <tr key={x.f.id}>
                     <td>{x.f.nome}</td>
-                    <td className="small muted">{!x.f.comissaoValor ? "sem comissão" : x.f.comissaoTipo === "fixo" ? brl(x.f.comissaoValor) + " por OS" : x.f.comissaoValor + "% da OS"}</td>
+                    <td className="small muted">{!x.f.comissaoValor ? "sem comissão" : x.f.comissaoTipo === "fixo" ? brl(x.f.comissaoValor) + " por serviço" : x.f.comissaoValor + "% da venda"}</td>
                     <td className="n">{x.n}</td>
                     <td className="n"><b>{brl(x.v)}</b></td>
                     <td className="n">
@@ -132,7 +132,7 @@ export function FinanceiroPage() {
             </table>
           </div>
         ) : (
-          <div className="card"><Empty title="Sem comissões no mês" text="Comissões são calculadas sobre OS concluídas com a equipe marcada." /></div>
+          <div className="card"><Empty title="Sem comissões no mês" text="Comissão vai para quem fechou a venda (campo Fechado por na OS concluída)." /></div>
         )}
       </section>
 

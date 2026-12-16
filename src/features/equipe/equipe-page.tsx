@@ -54,7 +54,7 @@ export function EquipePage() {
               </div>
               <div className="r">
                 <span className="small" style={{ fontWeight: 600 }}>
-                  {!f.comissaoValor ? "sem comissão" : f.comissaoTipo === "fixo" ? brl(f.comissaoValor) + "/OS" : f.comissaoValor + "%"}
+                  {!f.comissaoValor ? "sem comissão" : f.comissaoTipo === "fixo" ? brl(f.comissaoValor) + "/serviço" : f.comissaoValor + "%"}
                 </span>
                 <span className="tag">{f.userId ? (f.papel === "admin" ? "Acesso: administrador" : "Acesso: funcionário") : "Sem acesso ao sistema"}</span>
               </div>

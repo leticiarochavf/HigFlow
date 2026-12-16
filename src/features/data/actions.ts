@@ -143,7 +143,7 @@ export const saveOS = (id: string | undefined, o: OSInput) =>
   mut(["os"], async () => {
     const payload = {
       cliente_id: o.clienteId, data: o.data, hora: o.hora || "", duracao: o.duracao, status: o.status, desconto: Number(o.desconto) || 0,
-      total: o.total, cor: o.cor || "", obs: o.obs || "", funcionario_ids: o.funcionarioIds,
+      total: o.total, cor: o.cor || "", obs: o.obs || "", funcionario_ids: o.funcionarioIds, fechado_por: o.fechadoPor || "",
       pagamento_forma: o.pagamento.forma, pagamento_status: o.pagamento.status, pago_em: o.pagamento.pagoEm || "",
       valor_antecipado: Number(o.pagamento.antecipado) || 0,
       concluida_em: o.concluidaEm || "", contrato_id: o.contratoId || "",

@@ -73,6 +73,8 @@ export type OS = {
   cor: string | null;
   obs: string;
   funcionarioIds: string[];
+  /** Funcionário que fechou a venda: é quem recebe a comissão. */
+  fechadoPor: string | null;
   itens: Item[];
   pagamento: Pagamento;
   nf: Nf;

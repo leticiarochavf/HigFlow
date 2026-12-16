@@ -12,7 +12,7 @@ export function MinhasComissoes() {
   if (role.r !== "func") return null;
   const f = role.f;
 
-  const os = d.os.filter((o) => o.status === "concluida" && mk(o.data) === m && o.funcionarioIds.includes(f.id));
+  const os = d.os.filter((o) => o.status === "concluida" && mk(o.data) === m && o.fechadoPor === f.id);
   const tot = os.reduce((a, o) => a + comissaoDe(o, f), 0);
   const pago = data.comissoes.find((c) => c.funcionarioId === f.id && c.mes === m);
 
@@ -22,14 +22,14 @@ export function MinhasComissoes() {
         <div>
           <h1>Minhas comissões</h1>
           <div className="sub">
-            {!f.comissaoValor ? "Sem comissão cadastrada" : f.comissaoTipo === "fixo" ? brl(f.comissaoValor) + " por OS concluída" : f.comissaoValor + "% do valor de cada OS concluída"}
+            {!f.comissaoValor ? "Sem comissão cadastrada" : f.comissaoTipo === "fixo" ? brl(f.comissaoValor) + " por serviço fechado" : f.comissaoValor + "% de cada venda fechada (OS concluída)"}
           </div>
         </div>
         <MonthNav m={m} set={setM} />
       </div>
       <div className="kpis">
         <div className="card kpi hl"><span className="lbl">Total do mês</span><span className="v">{brl(tot)}</span><span className="d">{pago ? "Pago em " + fmtDC(pago.pagoEm) : "A receber"}</span></div>
-        <div className="card kpi"><span className="lbl">Serviços</span><span className="v">{os.length}</span><span className="d">OS concluídas</span></div>
+        <div className="card kpi"><span className="lbl">Serviços</span><span className="v">{os.length}</span><span className="d">vendas fechadas e concluídas</span></div>
       </div>
       {os.length ? (
         <div className="card tbl-wrap">
@@ -48,7 +48,7 @@ export function MinhasComissoes() {
           </table>
         </div>
       ) : (
-        <div className="card"><Empty title="Nenhum serviço concluído neste mês" /></div>
+        <div className="card"><Empty title="Nenhuma venda fechada concluída neste mês" /></div>
       )}
     </>
   );

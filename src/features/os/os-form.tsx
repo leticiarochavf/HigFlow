@@ -20,6 +20,7 @@ type Form = {
   cor: string | null;
   obs: string;
   funcionarioIds: string[];
+  fechadoPor: string | null;
   itens: Item[];
   pagamento: Pagamento;
   concluidaEm: string | null;
@@ -41,7 +42,7 @@ export function OSForm({ os, preset, retorno }: Props) {
       ? clone({ ...os, duracao: os.duracao })
       : {
           clienteId: preset?.clienteId || "", data: preset?.data || today(), hora: "09:00", duracao: null,
-          status: "agendada", desconto: 0, cor: null, obs: "", funcionarioIds: [],
+          status: "agendada", desconto: 0, cor: null, obs: "", funcionarioIds: [], fechadoPor: null,
           itens: preset?.itens || [itemVazio()], pagamento: { forma: "pix", status: "pendente", pagoEm: null, antecipado: 0 },
           concluidaEm: null, contratoId: null,
         },
@@ -82,7 +83,7 @@ export function OSForm({ os, preset, retorno }: Props) {
         () =>
           saveOS(os?.id, {
             clienteId, data: f.data, hora: f.hora, duracao: Number(f.duracao) || autoDur, status: f.status,
-            desconto: Number(f.desconto) || 0, total, cor: f.cor || autoCor, obs: f.obs, funcionarioIds: f.funcionarioIds,
+            desconto: Number(f.desconto) || 0, total, cor: f.cor || autoCor, obs: f.obs, funcionarioIds: f.funcionarioIds, fechadoPor: f.fechadoPor || null,
             itens, pagamento, concluidaEm, contratoId: f.contratoId, nf: os?.nf ?? NF_VAZIA,
           }),
         os ? "OS atualizada" : "OS criada",
@@ -122,6 +123,12 @@ export function OSForm({ os, preset, retorno }: Props) {
         <RotaSugestao local={local} data={f.data} set={(v) => s("data", v)} osId={os?.id} />
         <ItemsEditor itens={f.itens} set={(v) => s("itens", v)} />
         <FuncPicker ids={f.funcionarioIds} set={(v) => s("funcionarioIds", v)} />
+        <Field label="Fechado por (comissão)" hint="Quem fechou a venda recebe a comissão desta OS">
+          <select id="os-fechado" value={f.fechadoPor || ""} onChange={(e) => s("fechadoPor", e.target.value || null)}>
+            <option value="">Ninguém (sem comissão)</option>
+            {data.funcionarios.filter((x) => x.ativo || x.id === f.fechadoPor).sort((a, b) => a.nome.localeCompare(b.nome)).map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+          </select>
+        </Field>
         <div className="fset">
           <span className="lbl">Cor na agenda</span>
           <Swatches id="os-cor" value={f.cor || autoCor} set={(v) => s("cor", v)} />

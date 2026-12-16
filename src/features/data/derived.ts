@@ -70,14 +70,18 @@ export function computeDerived(x: Data): Derived {
   return { cli, serv, func, os, retornos, retPend, contratosDue };
 }
 
-/** Comissão de um funcionário numa OS (divide o percentual entre a equipe). */
+/** Comissão de um funcionário numa OS: só quem fechou a venda (fechadoPor) recebe.
+ *  "pct" = % do valor da OS; "fixo" = R$ por serviço (item) da OS. */
 export function comissaoDe(o: OS, f: Funcionario | undefined): number {
-  if (!f || !o.funcionarioIds.includes(f.id)) return 0;
+  if (!f || o.fechadoPor !== f.id) return 0;
   const v = f.comissaoValor || 0;
   if (!v) return 0;
-  if (f.comissaoTipo === "fixo") return v;
-  return ((o.total || 0) / (o.funcionarioIds.length || 1)) * v / 100;
+  if (f.comissaoTipo === "fixo") return v * (o.itens.length || 1);
+  return (o.total || 0) * v / 100;
 }
+
+/** Comissão total paga numa OS (a de quem fechou). */
+export const comissaoOS = (o: OS, func: Record<string, Funcionario>) => (o.fechadoPor ? comissaoDe(o, func[o.fechadoPor]) : 0);
 
 export type Role =
   | { r: "admin"; f: Funcionario | null; preview?: false }

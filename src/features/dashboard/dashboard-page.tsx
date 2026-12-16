@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { saldoOS } from "@/features/os/a-receber";
 import { useData } from "@/features/data/data-provider";
-import { comissaoDe } from "@/features/data/derived";
+import { comissaoDe, comissaoOS } from "@/features/data/derived";
 import { FORMAS, MES, brl, brlK, durOS, fmtMes, mk, parseYmd, pct, shiftMes, today } from "@/lib/format";
 import { CAT_COLORS, FUNNEL_COLORS } from "@/lib/format-chart";
 import { Columns, HBars, type BarRow } from "./charts";
@@ -36,7 +36,7 @@ export function DashboardPage() {
   for (const o of concl) if (!primeira[o.clienteId] || o.data < primeira[o.clienteId]) primeira[o.clienteId] = o.data;
   const novos = Object.values(primeira).filter((x) => noPer(mk(x), meses)).length;
   const desp = data.despesas.filter((x) => noPer(mk(x.data), meses)).reduce((a, x) => a + (x.valor || 0), 0);
-  const com = cp.reduce((a, o) => a + o.funcionarioIds.reduce((b, id) => b + comissaoDe(o, d.func[id]), 0), 0);
+  const com = cp.reduce((a, o) => a + comissaoOS(o, d.func), 0);
 
   const delta = (a: number, b: number): ReactNode => {
     if (!b) return <span className="delta">sem período anterior para comparar</span>;
@@ -81,7 +81,7 @@ export function DashboardPage() {
     label: d.func[id].nome, v: x.v, sub: `${x.os} OS`,
     extra: [
       { l: "Horas em serviço", v: x.h.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " h" },
-      { l: "Comissão", v: brl(cp.filter((o) => o.funcionarioIds.includes(id)).reduce((a, o) => a + comissaoDe(o, d.func[id]), 0)) },
+      { l: "Comissão", v: brl(cp.filter((o) => o.fechadoPor === id).reduce((a, o) => a + comissaoDe(o, d.func[id]), 0)) },
     ],
   }));
 
