@@ -65,8 +65,8 @@ export function textoOS(o: OS, c: Cliente | undefined): string {
 
 /* ---------- PDF ---------- */
 const LOGO = { src: "/recibo-logo.jpg", w: 405, h: 200 };
-const FAIXA: [number, number, number] = [214, 234, 248]; // azul claro, mesma cor do fundo do logo
-const AZUL: [number, number, number] = [18, 52, 96];
+const FAIXA: [number, number, number] = [0, 91, 129]; // azul do site da LavCri, mesma cor do fundo do logo
+const BRANCO: [number, number, number] = [255, 255, 255];
 const CINZA: [number, number, number] = [102, 102, 102];
 
 let logoBytes: Promise<Uint8Array | null> | null = null;
@@ -100,10 +100,10 @@ export async function pdfOS(o: OS, c: Cliente | undefined): Promise<Blob> {
   doc.rect(0, 0, A4.w, 118, FAIXA);
   const logo = await carregarLogo();
   if (logo) doc.image(logo, LOGO.w, LOGO.h, M, 20, 78 * (LOGO.w / LOGO.h), 78);
-  else doc.text(M, 68, EMPRESA, { size: 26, bold: true, color: AZUL });
-  doc.text(R, 54, pago ? "RECIBO" : "ORDEM DE SERVIÇO", { size: 18, bold: true, color: AZUL, align: "right" });
-  doc.text(R, 74, numOS(o.numero), { size: 12, color: AZUL, align: "right" });
-  doc.text(R, 92, `Emitido em ${fmtDC(today())}`, { size: 9, color: [70, 100, 135], align: "right" });
+  else doc.text(M, 68, EMPRESA, { size: 26, bold: true, color: BRANCO });
+  doc.text(R, 54, pago ? "RECIBO" : "ORDEM DE SERVIÇO", { size: 18, bold: true, color: BRANCO, align: "right" });
+  doc.text(R, 74, numOS(o.numero), { size: 12, color: BRANCO, align: "right" });
+  doc.text(R, 92, `Emitido em ${fmtDC(today())}`, { size: 9, color: [200, 225, 238], align: "right" });
   y = 150;
 
   const rotulo = (t: string) => {
