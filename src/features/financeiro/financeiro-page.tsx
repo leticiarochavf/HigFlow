@@ -15,6 +15,7 @@ export function FinanceiroPage() {
   const { d, data } = useData();
   const { run, openM } = useUI();
   const [m, setM] = useState(mk(today()));
+  const [dia, setDia] = useState(today());
 
   const concl = d.os.filter((o) => o.status === "concluida");
   const doMes = concl.filter((o) => mk(o.data) === m);
@@ -40,6 +41,12 @@ export function FinanceiroPage() {
     const co = f.reduce((a, o) => a + comissaoOS(o, d.func), 0);
     return { k, fa, sa: de + co };
   });
+
+  const doDia = concl.filter((o) => String(o.data || "").slice(0, 10) === dia);
+  const diaFa = doDia.reduce((a, o) => a + (o.total || 0), 0);
+  const diaDe = data.despesas.filter((x) => String(x.data || "").slice(0, 10) === dia).reduce((a, x) => a + (x.valor || 0), 0);
+  const diaCo = doDia.reduce((a, o) => a + comissaoOS(o, d.func), 0);
+  const diaRec = d.os.filter((o) => o.pagamento.status === "pago" && String(o.pagamento.pagoEm || "").slice(0, 10) === dia).reduce((a, o) => a + (o.total || 0), 0);
 
   const tops: Record<string, { n: number; v: number }> = {};
   for (const o of doMes) {
@@ -81,6 +88,16 @@ export function FinanceiroPage() {
             </div>
           </div>
           <Bars serie={serie} atual={m} />
+          <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="sec-h" style={{ gap: 10 }}>
+              <span className="lbl">Ver por dia</span>
+              <input id="fin-dia" type="date" value={dia} onChange={(e) => setDia(e.target.value || today())} style={{ width: "auto", minHeight: 36, padding: "6px 10px" }} />
+            </div>
+            <div className="sec-h small"><span>Faturado <span className="muted">· {doDia.length} OS concluída{doDia.length === 1 ? "" : "s"}</span></span><b className="num">{brl(diaFa)}</b></div>
+            <div className="sec-h small"><span>Recebido</span><b className="num">{brl(diaRec)}</b></div>
+            <div className="sec-h small"><span>Saídas <span className="muted">· despesas + comissões</span></span><b className="num">{brl(diaDe + diaCo)}</b></div>
+            <div className="sec-h small"><span>Saldo</span><b className="num" style={{ color: diaFa - diaDe - diaCo < 0 ? "var(--danger)" : undefined }}>{brl(diaFa - diaDe - diaCo)}</b></div>
+          </div>
         </section>
         <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
           <h2>Serviços que mais faturaram</h2>
