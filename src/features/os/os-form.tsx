@@ -42,7 +42,7 @@ export function OSForm({ os, preset, retorno }: Props) {
       : {
           clienteId: preset?.clienteId || "", data: preset?.data || today(), hora: "09:00", duracao: null,
           status: "agendada", desconto: 0, cor: null, obs: "", funcionarioIds: [],
-          itens: preset?.itens || [itemVazio()], pagamento: { forma: "pix", status: "pendente", pagoEm: null },
+          itens: preset?.itens || [itemVazio()], pagamento: { forma: "pix", status: "pendente", pagoEm: null, antecipado: 0 },
           concluidaEm: null, contratoId: null,
         },
   );
@@ -60,6 +60,8 @@ export function OSForm({ os, preset, retorno }: Props) {
   const autoDur =
     [...new Set(f.itens.map((i) => i.servicoId).filter(Boolean))].reduce((a, id) => a + (data.servicos.find((x) => x.id === id)?.duracaoMin || 0), 0) || 120;
 
+  const antec = Number(f.pagamento.antecipado) || 0;
+
   async function salvar() {
     const itens = f.itens.filter((i) => i.servicoId);
     if (!novo && !f.clienteId) return setErr("Escolha o cliente.");
@@ -67,6 +69,8 @@ export function OSForm({ os, preset, retorno }: Props) {
     if (!itens.length) return setErr("Adicione pelo menos um serviço.");
     if (semValor(itens)) return setErr("Informe o valor de cada serviço.");
     if (!f.data) return setErr("Informe a data.");
+    if (antec < 0) return setErr("O valor pago antecipado não pode ser negativo.");
+    if (antec > total) return setErr("O valor pago antecipado não pode passar do total da OS.");
     setErr("");
     setBusy(true);
     try {
@@ -144,10 +148,18 @@ export function OSForm({ os, preset, retorno }: Props) {
             </select>
           </Field>
         </div>
+        <Field label="Já pago antecipado (R$)" hint="Sinal ou adiantamento que o cliente já pagou. É abatido do que falta receber.">
+          <input
+            id="os-antec" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00"
+            value={f.pagamento.antecipado || ""}
+            onChange={(e) => s("pagamento", { ...f.pagamento, antecipado: e.target.value === "" ? 0 : +e.target.value })}
+          />
+        </Field>
         <Field label="Observações">
           <textarea id="os-obs" placeholder="Ex.: sofá retrátil 3 lugares, mancha de café no assento" value={f.obs} onChange={(e) => s("obs", e.target.value)} />
         </Field>
         <div className="tot"><span>Total</span><b>{brl(total)}</b></div>
+        {antec > 0 && f.pagamento.status !== "pago" && <div className="tot"><span>Falta receber</span><b>{brl(Math.max(0, total - antec))}</b></div>}
         {err && <div className="note">{err}</div>}
       </div>
     </Sheet>

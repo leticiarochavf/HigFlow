@@ -54,7 +54,8 @@ export type Item = {
   unidade: string;
 };
 
-export type Pagamento = { forma: string; status: StatusPg; pagoEm: string | null };
+/** `antecipado` = valor já pago antes (sinal), abatido do que falta receber. */
+export type Pagamento = { forma: string; status: StatusPg; pagoEm: string | null; antecipado: number };
 
 /** Nota fiscal cadastrada na OS. `numero` vazio = sem NF. */
 export type Nf = { numero: string; serie: string; emissao: string | null; link: string };

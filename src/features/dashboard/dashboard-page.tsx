@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { saldoOS } from "@/features/os/a-receber";
 import { useData } from "@/features/data/data-provider";
 import { comissaoDe } from "@/features/data/derived";
 import { FORMAS, MES, brl, brlK, durOS, fmtMes, mk, parseYmd, pct, shiftMes, today } from "@/lib/format";
@@ -105,7 +106,7 @@ export function DashboardPage() {
     ["Mais de 30 dias", (o) => idade(o) > 30],
   ] as Array<[string, (o: (typeof aRec)[number]) => boolean]>).map(([label, fn]) => {
     const os = aRec.filter(fn);
-    return { label, v: soma(os), sub: `${os.length} OS` };
+    return { label, v: os.reduce((a, o) => a + saldoOS(o), 0), sub: `${os.length} OS` };
   });
 
   const ret = d.retornos.filter((r) => noPer(mk(r.due), meses) && r.due <= t);
@@ -187,7 +188,7 @@ export function DashboardPage() {
 
         <section className="card chart-card">
           <h2>A receber por tempo de atraso</h2>
-          <p className="cap">{aRec.length ? `${brl(soma(aRec))} em ${aRec.length} OS concluídas sem pagamento` : "Nada a receber."}</p>
+          <p className="cap">{aRec.length ? `${brl(aRec.reduce((a, o) => a + saldoOS(o), 0))} em ${aRec.length} OS concluídas sem pagamento` : "Nada a receber."}</p>
           {aRec.length > 0 && <HBars rows={aging} color="#eb6834" />}
         </section>
 

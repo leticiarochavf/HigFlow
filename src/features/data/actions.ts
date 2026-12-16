@@ -145,6 +145,7 @@ export const saveOS = (id: string | undefined, o: OSInput) =>
       cliente_id: o.clienteId, data: o.data, hora: o.hora || "", duracao: o.duracao, status: o.status, desconto: Number(o.desconto) || 0,
       total: o.total, cor: o.cor || "", obs: o.obs || "", funcionario_ids: o.funcionarioIds,
       pagamento_forma: o.pagamento.forma, pagamento_status: o.pagamento.status, pago_em: o.pagamento.pagoEm || "",
+      valor_antecipado: Number(o.pagamento.antecipado) || 0,
       concluida_em: o.concluidaEm || "", contrato_id: o.contratoId || "",
       nf_numero: o.nf.numero, nf_serie: o.nf.serie, nf_emissao: o.nf.emissao || "", nf_link: o.nf.link,
     };
@@ -168,6 +169,7 @@ export const patchOS = (id: string, p: OSPatch) =>
       if (p.pagamento.forma !== undefined) row.pagamento_forma = p.pagamento.forma;
       if (p.pagamento.status !== undefined) row.pagamento_status = p.pagamento.status;
       if (p.pagamento.pagoEm !== undefined) row.pago_em = p.pagamento.pagoEm;
+      if (p.pagamento.antecipado !== undefined) row.valor_antecipado = Number(p.pagamento.antecipado) || 0;
     }
     await ok(sb().from("ordens_servico").update(row).eq("id", id));
   });

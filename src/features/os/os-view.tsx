@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { saldoOS } from "@/features/os/a-receber";
 import { I } from "@/components/icons";
 import { Confirm, Empty, Field, FormasOptions, PgPill, Pill, Sheet, Swatches, WaBtn } from "@/components/ui";
 import { deleteOS, patchOS } from "@/features/data/actions";
@@ -145,6 +146,8 @@ export function OSView({ id }: { id: string }) {
             ))}
             {o.desconto > 0 && <tr><td>Desconto</td><td /><td className="n">− {brl(o.desconto)}</td></tr>}
             <tr><td><b>Total</b></td><td /><td className="n"><b>{brl(o.total)}</b></td></tr>
+            {o.pagamento.antecipado > 0 && <tr><td>Pago antecipado</td><td /><td className="n">− {brl(o.pagamento.antecipado)}</td></tr>}
+            {o.pagamento.antecipado > 0 && o.pagamento.status !== "pago" && <tr><td><b>Falta receber</b></td><td /><td className="n"><b>{brl(saldoOS(o))}</b></td></tr>}
           </tbody>
         </table>
       </div>
@@ -180,12 +183,15 @@ export function OSView({ id }: { id: string }) {
               {isAdmin && <button className="btn sm ghost" onClick={desfazerPg}>Desfazer</button>}
             </div>
           ) : (
+            <>
+            {o.pagamento.antecipado > 0 && <span className="hint">Já pago antecipado {brl(o.pagamento.antecipado)} · falta {brl(saldoOS(o))}</span>}
             <div className="fr" style={{ alignItems: "end" }}>
               <Field label="Forma">
                 <select id="pg-forma" value={forma} onChange={(e) => setForma(e.target.value)}><FormasOptions /></select>
               </Field>
               <button className="btn pri" onClick={pagar}>{I.coin} Registrar pagamento</button>
             </div>
+            </>
           )}
         </div>
       )}

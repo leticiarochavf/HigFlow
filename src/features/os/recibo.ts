@@ -47,6 +47,8 @@ export function porExtenso(valor: number): string {
 /** Texto da OS para mandar ao cliente pelo WhatsApp. */
 export function textoOS(o: OS, c: Cliente | undefined): string {
   const pago = o.pagamento.status === "pago";
+  const ant = o.pagamento.antecipado || 0;
+  const falta = Math.max(0, o.total - ant);
   const linhas = [
     `*${EMPRESA} · ${numOS(o.numero)}*`,
     c?.nome ? `Cliente: ${c.nome}` : null,
@@ -55,6 +57,8 @@ export function textoOS(o: OS, c: Cliente | undefined): string {
     ...o.itens.map((it) => `• ${it.nome} (${qtdTxt(it)}): ${brl(subtotal(it))}`),
     o.desconto > 0 ? `Desconto: − ${brl(o.desconto)}` : null,
     `*Total: ${brl(o.total)}*`,
+    !pago && ant > 0 ? `Já pago antecipado: ${brl(ant)}` : null,
+    !pago && ant > 0 ? `*Falta pagar: ${brl(falta)}*` : null,
     "",
     pago
       ? `Pagamento recebido em ${fmtDC(o.pagamento.pagoEm)}${FORMAS[o.pagamento.forma] ? " (" + FORMAS[o.pagamento.forma] + ")" : ""}. Obrigado!`
@@ -165,6 +169,16 @@ export async function pdfOS(o: OS, c: Cliente | undefined): Promise<Blob> {
   doc.text(M, y, "Total", { size: 14, bold: true });
   doc.text(R, y, brl(o.total), { size: 14, bold: true, align: "right" });
   y += 30;
+  const ant = o.pagamento.antecipado || 0;
+  if (!pago && ant > 0) {
+    cabe(50);
+    doc.text(M, y - 8, "Já pago antecipado");
+    doc.text(R, y - 8, "− " + brl(ant), { align: "right" });
+    y += 12;
+    doc.text(M, y, "Falta pagar", { size: 13, bold: true });
+    doc.text(R, y, brl(Math.max(0, o.total - ant)), { size: 13, bold: true, align: "right" });
+    y += 28;
+  }
 
   if (pago) {
     linhas(

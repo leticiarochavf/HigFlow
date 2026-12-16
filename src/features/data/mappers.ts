@@ -32,7 +32,7 @@ export const toOS = (r: Row, itens: Item[]): OS => ({
   id: r.id, numero: r.numero, clienteId: r.cliente_id, data: r.data, hora: hhmm(r.hora),
   duracao: r.duracao, status: r.status, desconto: Number(r.desconto), total: Number(r.total),
   cor: r.cor, obs: r.obs, funcionarioIds: r.funcionario_ids || [], itens,
-  pagamento: { forma: r.pagamento_forma, status: r.pagamento_status, pagoEm: r.pago_em },
+  pagamento: { forma: r.pagamento_forma, status: r.pagamento_status, pagoEm: r.pago_em, antecipado: Number(r.valor_antecipado) || 0 },
   nf: { numero: r.nf_numero || "", serie: r.nf_serie || "", emissao: r.nf_emissao || null, link: r.nf_link || "" },
   concluidaEm: r.concluida_em, contratoId: r.contrato_id, criadoEm: r.created_at,
 });
