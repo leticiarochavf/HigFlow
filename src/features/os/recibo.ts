@@ -65,9 +65,9 @@ export function textoOS(o: OS, c: Cliente | undefined): string {
 
 /* ---------- PDF ---------- */
 const LOGO = { src: "/recibo-logo.jpg", w: 405, h: 200 };
-const FAIXA: [number, number, number] = [23, 38, 28]; // mesma cor do fundo do logo
+const FAIXA: [number, number, number] = [214, 234, 248]; // azul claro, mesma cor do fundo do logo
+const AZUL: [number, number, number] = [18, 52, 96];
 const CINZA: [number, number, number] = [102, 102, 102];
-const BRANCO: [number, number, number] = [255, 255, 255];
 
 let logoBytes: Promise<Uint8Array | null> | null = null;
 /** Baixa o logo uma vez só (chamar cedo deixa o compartilhamento mais rápido). */
@@ -82,8 +82,8 @@ export function carregarLogo() {
 export const nomeArquivo = (o: OS, c: Cliente | undefined) =>
   `${o.pagamento.status === "pago" ? "Recibo" : "OS"} ${numOS(o.numero).replace("OS ", "")} - ${(c?.nome || "cliente").replace(/[\\/:*?"<>|]+/g, "")}.pdf`;
 
-/** PDF do recibo (se pago) ou da ordem de serviço, com o logo no topo. */
-export async function pdfOS(o: OS, c: Cliente | undefined, equipe: string): Promise<Blob> {
+/** PDF do recibo (se pago) ou da ordem de serviço, com o logo no topo: só cliente, serviços e valores. */
+export async function pdfOS(o: OS, c: Cliente | undefined): Promise<Blob> {
   const pago = o.pagamento.status === "pago";
   const forma = FORMAS[o.pagamento.forma] || "";
   const doc = new Pdf();
@@ -100,10 +100,10 @@ export async function pdfOS(o: OS, c: Cliente | undefined, equipe: string): Prom
   doc.rect(0, 0, A4.w, 118, FAIXA);
   const logo = await carregarLogo();
   if (logo) doc.image(logo, LOGO.w, LOGO.h, M, 20, 78 * (LOGO.w / LOGO.h), 78);
-  else doc.text(M, 68, EMPRESA, { size: 26, bold: true, color: BRANCO });
-  doc.text(R, 54, pago ? "RECIBO" : "ORDEM DE SERVIÇO", { size: 18, bold: true, color: BRANCO, align: "right" });
-  doc.text(R, 74, numOS(o.numero), { size: 12, color: BRANCO, align: "right" });
-  doc.text(R, 92, `Emitido em ${fmtDC(today())}`, { size: 9, color: [190, 205, 195], align: "right" });
+  else doc.text(M, 68, EMPRESA, { size: 26, bold: true, color: AZUL });
+  doc.text(R, 54, pago ? "RECIBO" : "ORDEM DE SERVIÇO", { size: 18, bold: true, color: AZUL, align: "right" });
+  doc.text(R, 74, numOS(o.numero), { size: 12, color: AZUL, align: "right" });
+  doc.text(R, 92, `Emitido em ${fmtDC(today())}`, { size: 9, color: [70, 100, 135], align: "right" });
   y = 150;
 
   const rotulo = (t: string) => {
@@ -127,7 +127,6 @@ export async function pdfOS(o: OS, c: Cliente | undefined, equipe: string): Prom
 
   rotulo("Serviço");
   linhas(`${fmtData(o.data)}${o.hora ? " às " + o.hora : ""}${o.concluidaEm ? ` · concluído em ${fmtDC(o.concluidaEm)}` : ""}`);
-  if (equipe) linhas(`Equipe: ${equipe}`, { color: CINZA });
   y += 14;
 
   // Tabela de itens
@@ -176,13 +175,6 @@ export async function pdfOS(o: OS, c: Cliente | undefined, equipe: string): Prom
     linhas(`Pagamento pendente${forma ? ` · forma prevista: ${forma}` : ""}.`, { size: 11, bold: true });
   }
   y += 10;
-
-  if (o.obs) {
-    cabe(40);
-    rotulo("Observações");
-    linhas(o.obs);
-    y += 10;
-  }
 
   cabe(80);
   y += 50;

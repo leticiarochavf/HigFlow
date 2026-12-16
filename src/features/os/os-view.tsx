@@ -39,7 +39,6 @@ export function OSView({ id }: { id: string }) {
     relDia(o.data).toLowerCase() === "hoje" ? "hoje" : "em " + fmtDC(o.data)
   }${o.hora ? " às " + o.hora : ""}.`;
 
-  const equipe = o.funcionarioIds.map((i) => d.func[i]?.nome).filter(Boolean).join(", ");
   const baixar = (url: string, nome: string) => {
     const a = document.createElement("a");
     a.href = url;
@@ -52,7 +51,7 @@ export function OSView({ id }: { id: string }) {
     const w = window.open("", "_blank");
     setGerando(true);
     try {
-      const url = URL.createObjectURL(await pdfOS(o!, c, equipe));
+      const url = URL.createObjectURL(await pdfOS(o!, c));
       if (w) w.location.href = url;
       else baixar(url, nomeArquivo(o!, c));
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
@@ -69,7 +68,7 @@ export function OSView({ id }: { id: string }) {
     setGerando(true);
     try {
       const nome = nomeArquivo(o!, c);
-      const blob = await pdfOS(o!, c, equipe);
+      const blob = await pdfOS(o!, c);
       const file = new File([blob], nome, { type: "application/pdf" });
       if (navigator.canShare?.({ files: [file] })) {
         try {
