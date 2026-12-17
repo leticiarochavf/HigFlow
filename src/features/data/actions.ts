@@ -76,7 +76,7 @@ export const deleteCliente = (id: string) => mut(["clientes"], () => ok(sb().fro
 export const saveServico = (id: string | undefined, s: Partial<Servico>) =>
   mut(["servicos"], async () => {
     const row = {
-      nome: String(s.nome || "").trim().toLocaleUpperCase("pt-BR"), unidade: s.unidade || "un",
+      nome: String(s.nome || "").trim().toLocaleUpperCase("pt-BR"), unidade: s.unidade || "un", preco: Math.max(0, Number(s.preco) || 0),
       retorno_meses: Number(s.retornoMeses) || 0, duracao_min: Number(s.duracaoMin) || 120, cor: s.cor || "verde", ativo: s.ativo !== false,
     };
     await ok(id ? sb().from("servicos").update(row).eq("id", id) : sb().from("servicos").insert(row));

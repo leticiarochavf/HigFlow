@@ -27,6 +27,8 @@ export type Servico = {
   id: string;
   nome: string;
   unidade: Unidade;
+  /** Valor padrão por unidade (ex.: R$ por m²). 0 = digitar em cada OS. */
+  preco: number;
   retornoMeses: number;
   duracaoMin: number;
   cor: string;

@@ -6,7 +6,7 @@ import { Empty } from "@/components/ui";
 import { seedServicos } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
-import { BASE_SERVICOS, UNID, corDe, norm } from "@/lib/format";
+import { BASE_SERVICOS, UNID, brl, corDe, norm } from "@/lib/format";
 
 export function ServicosPage() {
   const { data } = useData();
@@ -53,7 +53,7 @@ export function ServicosPage() {
                     <b><span className="dot" style={{ background: corDe(s.cor).bd }} />{s.nome}</b>
                     {!s.ativo && <> <span className="tag">Inativo</span></>}
                   </td>
-                  <td className="muted">por {UNID[s.unidade] || s.unidade}</td>
+                  <td className="muted">{s.preco ? brl(s.preco) + " / " : "por "}{UNID[s.unidade] || s.unidade}</td>
                   <td className="n">{s.duracaoMin || 120} min</td>
                   <td className="n">{s.retornoMeses ? s.retornoMeses + " meses" : "—"}</td>
                 </tr>

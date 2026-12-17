@@ -4,7 +4,7 @@ import { I } from "@/components/icons";
 import { Field } from "@/components/ui";
 import { saveCliente } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
-import { cpfOk, fmtCpf } from "@/lib/format";
+import { brl, cpfOk, fmtCpf, UNID } from "@/lib/format";
 import type { Item } from "@/types/domain";
 
 export type NovoCliente = { nome: string; telefone: string; cpf: string; endereco: string; bairro: string; cidade: string };
@@ -33,7 +33,7 @@ export function ItemsEditor({ itens, set }: { itens: Item[]; set: (v: Item[]) =>
   const upd = (i: number, p: Partial<Item>) => set(itens.map((it, j) => (j === i ? { ...it, ...p } : it)));
   const pick = (i: number, sid: string) => {
     const s = data.servicos.find((x) => x.id === sid);
-    upd(i, { servicoId: sid, nome: s?.nome || "", unidade: s?.unidade || "un" });
+    upd(i, { servicoId: sid, nome: s?.nome || "", unidade: s?.unidade || "un", ...(s?.preco ? { preco: s.preco } : {}) });
   };
   return (
     <div className="fset">
@@ -48,12 +48,17 @@ export function ItemsEditor({ itens, set }: { itens: Item[]; set: (v: Item[]) =>
             </select>
           </Field>
           <Field label={i ? "" : "Qtd"}>
-            <input id={"it-q-" + i} type="number" inputMode="decimal" min="0" step="0.5" value={it.qtd} onChange={(e) => upd(i, { qtd: e.target.value === "" ? "" : +e.target.value })} />
+            <input id={"it-q-" + i} type="number" inputMode="decimal" min="0" step={it.unidade === "m2" ? "0.01" : "0.5"} placeholder={it.unidade === "m2" ? "m²" : ""} value={it.qtd} onChange={(e) => upd(i, { qtd: e.target.value === "" ? "" : +e.target.value })} />
           </Field>
           <Field label={i ? "" : "Valor un. (R$)"}>
             <input id={"it-p-" + i} type="number" inputMode="decimal" min="0" step="0.01" placeholder="0,00" value={it.preco} onChange={(e) => upd(i, { preco: e.target.value === "" ? "" : +e.target.value })} />
           </Field>
           <button className="icon-btn" aria-label="Remover serviço" onClick={() => set(itens.filter((_, j) => j !== i))}>{I.x}</button>
+          {it.servicoId && it.qtd !== "" && it.preco !== "" && (
+            <span className="hint" style={{ gridColumn: "1 / -1", marginTop: -4 }}>
+              {String(it.qtd).replace(".", ",")} {UNID[it.unidade] || it.unidade} × {brl(it.preco)} = <b>{brl((Number(it.qtd) || 0) * (Number(it.preco) || 0))}</b>
+            </span>
+          )}
         </div>
       ))}
       <div><button className="btn sm" onClick={() => set([...itens, itemVazio()])}>{I.plus} Adicionar serviço</button></div>

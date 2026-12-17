@@ -14,7 +14,7 @@ export const toCliente = (r: Row): Cliente => ({
 });
 
 export const toServico = (r: Row): Servico => ({
-  id: r.id, nome: r.nome, unidade: r.unidade, retornoMeses: r.retorno_meses,
+  id: r.id, nome: r.nome, unidade: r.unidade, preco: Number(r.preco) || 0, retornoMeses: r.retorno_meses,
   duracaoMin: r.duracao_min, cor: r.cor, ativo: r.ativo,
 });
 
