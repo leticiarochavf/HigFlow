@@ -5,7 +5,7 @@ import { Confirm, Field, FormasOptions, Sheet } from "@/components/ui";
 import { deleteContrato, saveContrato } from "@/features/data/actions";
 import { ClientePicker, FuncPicker, ItemsEditor, ensureCliente, itemVazio, semValor, sumItens, type NovoCliente } from "@/features/os/editors";
 import { useUI } from "@/features/ui/ui-provider";
-import { FREQ, brl, clone, today } from "@/lib/format";
+import { FREQ, brl, clone, cpfOk, today } from "@/lib/format";
 import type { Contrato, Frequencia, Item } from "@/types/domain";
 
 type Form = {
@@ -28,6 +28,7 @@ export function ContratoForm({ c }: { c?: Contrato }) {
   async function salvar() {
     const itens = f.itens.filter((i) => i.servicoId);
     if (!novo && !f.clienteId) return setErr("Escolha o cliente.");
+    if (novo && novo.cpf && !cpfOk(novo.cpf)) return setErr("CPF do novo cliente inválido. Confira ou deixe em branco.");
     if (!itens.length) return setErr("Adicione pelo menos um serviço.");
     if (semValor(itens)) return setErr("Informe o valor de cada serviço.");
     if (!f.proximaData) return setErr("Informe a próxima visita.");

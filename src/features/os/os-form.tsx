@@ -5,7 +5,7 @@ import { Field, FormasOptions, Sheet, Swatches } from "@/components/ui";
 import { saveOS, setRetorno } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
-import { NF_VAZIA, STATUS, brl, clone, numOS, today } from "@/lib/format";
+import { NF_VAZIA, STATUS, brl, clone, cpfOk, numOS, today } from "@/lib/format";
 import type { Item, OS, Pagamento, StatusOS } from "@/types/domain";
 import { RotaSugestao } from "./rota-sugestao";
 import { ClientePicker, FuncPicker, ItemsEditor, ensureCliente, itemVazio, semValor, sumItens, type NovoCliente } from "./editors";
@@ -67,6 +67,7 @@ export function OSForm({ os, preset, retorno }: Props) {
     const itens = f.itens.filter((i) => i.servicoId);
     if (!novo && !f.clienteId) return setErr("Escolha o cliente.");
     if (novo && !novo.nome.trim()) return setErr("Informe o nome do novo cliente.");
+    if (novo && novo.cpf && !cpfOk(novo.cpf)) return setErr("CPF do novo cliente inválido. Confira ou deixe em branco.");
     if (!itens.length) return setErr("Adicione pelo menos um serviço.");
     if (semValor(itens)) return setErr("Informe o valor de cada serviço.");
     if (!f.data) return setErr("Informe a data.");

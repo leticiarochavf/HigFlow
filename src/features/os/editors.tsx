@@ -4,9 +4,10 @@ import { I } from "@/components/icons";
 import { Field } from "@/components/ui";
 import { saveCliente } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
+import { cpfOk, fmtCpf } from "@/lib/format";
 import type { Item } from "@/types/domain";
 
-export type NovoCliente = { nome: string; telefone: string; endereco: string; bairro: string; cidade: string };
+export type NovoCliente = { nome: string; telefone: string; cpf: string; endereco: string; bairro: string; cidade: string };
 
 export const itemVazio = (): Item => ({ servicoId: "", nome: "", qtd: 1, preco: "", unidade: "un" });
 
@@ -20,6 +21,7 @@ export const sumItens = (itens: Item[], desc: number | string | null) =>
 export async function ensureCliente(clienteId: string, novo: NovoCliente | null): Promise<string> {
   if (!novo) return clienteId;
   if (!novo.nome.trim()) throw new Error("nome");
+  if (novo.cpf && !cpfOk(novo.cpf)) throw new Error("CPF inválido");
   return saveCliente(undefined, novo);
 }
 
@@ -93,6 +95,8 @@ export function ClientePicker({
           <Field label="Nome"><input id="nc-nome" value={novo.nome} onChange={(e) => setNovo({ ...novo, nome: e.target.value })} /></Field>
           <Field label="Telefone / WhatsApp"><input id="nc-tel" type="tel" value={novo.telefone} onChange={(e) => setNovo({ ...novo, telefone: e.target.value })} /></Field>
         </div>
+        <Field label="CPF (opcional)"><input id="nc-cpf" inputMode="numeric" placeholder="000.000.000-00" maxLength={14} value={novo.cpf} onChange={(e) => setNovo({ ...novo, cpf: fmtCpf(e.target.value) })} /></Field>
+        {novo.cpf && !cpfOk(novo.cpf) && <div className="note">CPF inválido. Confira os números ou deixe em branco.</div>}
         <div className="fr">
           <Field label="Endereço"><input id="nc-end" value={novo.endereco} onChange={(e) => setNovo({ ...novo, endereco: e.target.value })} /></Field>
           <Field label="Bairro"><input id="nc-bai" value={novo.bairro} onChange={(e) => setNovo({ ...novo, bairro: e.target.value })} /></Field>
@@ -108,7 +112,7 @@ export function ClientePicker({
           {cs.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.bairro ? " — " + c.bairro : ""}</option>)}
         </select>
       </Field>
-      <button className="btn" onClick={() => setNovo({ nome: "", telefone: "", endereco: "", bairro: "", cidade: "Criciúma" })}>{I.plus} Novo cliente</button>
+      <button className="btn" onClick={() => setNovo({ nome: "", telefone: "", cpf: "", endereco: "", bairro: "", cidade: "Criciúma" })}>{I.plus} Novo cliente</button>
     </div>
   );
 }
