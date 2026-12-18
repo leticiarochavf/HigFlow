@@ -310,3 +310,17 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .anx-ver>div{background:var(--surface);border-radius:14px;padding:12px;max-width:min(96vw,900px);max-height:94vh;display:flex;flex-direction:column;gap:8px;overflow:auto}
 .anx-ver img{max-width:100%;max-height:72vh;object-fit:contain;border-radius:8px}
 .anx-ver p{margin:0;font-size:.82rem;overflow-wrap:anywhere}
+
+/* agenda: arrastar agendamento (segurar 2 s) */
+.ag-blk.movel{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ag-blk.holding::after{content:"";position:absolute;left:0;bottom:0;height:3px;background:currentColor;opacity:.7;animation:ag-hold 1.75s linear forwards}
+@keyframes ag-hold{from{width:0}to{width:100%}}
+.ag-blk.lifted{opacity:.3;filter:grayscale(.4)}
+.ag-blk.ghost{z-index:5;pointer-events:none;box-shadow:0 10px 24px rgba(0,0,0,.25);border-width:2px;border-style:dashed}
+.ag-day.drop{outline:3px solid var(--green);outline-offset:1px;transform:scale(1.06)}
+body.ag-arrastando{-webkit-user-select:none;user-select:none;cursor:grabbing}
+body.ag-arrastando .ag-blk{cursor:grabbing}
+.ag-dica{margin:-4px 0 0}
+.ag-aviso{margin:0;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:60;background:var(--green);color:var(--green-ink);padding:8px 12px;border-radius:10px;font-size:.85rem;font-weight:600;text-align:center}
+.ag-conf{width:min(420px,100%)}
+.ag-conf-t{font-family:var(--font-display);font-size:1.15rem}
