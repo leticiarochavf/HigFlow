@@ -6,8 +6,10 @@ import { useUI } from "@/features/ui/ui-provider";
 import { CORES, FORMAS, STATUS, fmtMes, shiftMes, waLink } from "@/lib/format";
 import type { Pagamento, StatusOS } from "@/types/domain";
 
-export const Pill = ({ st, late }: { st: StatusOS; late?: boolean }) =>
-  late ? <span className="pill st-atrasada">Atrasada</span> : <span className={"pill st-" + st}>{STATUS[st] || st}</span>;
+export const Pill = ({ st, late, pg }: { st: StatusOS; late?: boolean; pg?: Pagamento | null }) =>
+  late ? <span className="pill st-atrasada">Atrasada</span>
+  : st === "concluida" && pg && pg.status !== "pago" ? <span className="pill st-aguardando">Aguardando pagamento</span>
+  : <span className={"pill st-" + st}>{STATUS[st] || st}</span>;
 
 export const PgPill = ({ p }: { p?: Pagamento | null }) =>
   p ? <span className={"pill pg-" + (p.status || "pendente")}>{p.status === "pago" ? "Pago" : "A receber"}</span> : null;

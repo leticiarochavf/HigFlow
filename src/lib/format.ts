@@ -180,6 +180,8 @@ export const corOS = (o: Pick<OS, "cor" | "itens">, serv: Record<string, Servico
 
 /* ---------- rótulos ---------- */
 export const STATUS: Record<StatusOS, string> = { agendada: "Agendada", em_andamento: "Em andamento", concluida: "Concluída", cancelada: "Cancelada" };
+/** OS concluída que ainda não foi paga: aparece como "Aguardando pagamento" (derivado, sem coluna nova). */
+export const aguardandoPg = (o: Pick<OS, "status" | "pagamento">) => o.status === "concluida" && o.pagamento?.status !== "pago";
 export const FORMAS: Record<string, string> = { pix: "Pix", dinheiro: "Dinheiro", credito: "Cartão de crédito", debito: "Cartão de débito", boleto: "Boleto", transferencia: "Transferência" };
 export const FREQ: Record<Frequencia, string> = { semanal: "Semanal", quinzenal: "Quinzenal", mensal: "Mensal", bimestral: "Bimestral", trimestral: "Trimestral" };
 export const UNID: Record<string, string> = { un: "unidade", lugar: "lugar/assento", m2: "m²", peca: "peça", h: "hora" };

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { I } from "@/components/icons";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
-import { addDays, mk, norm, temNf, today, ymd } from "@/lib/format";
+import { addDays, aguardandoPg, mk, norm, temNf, today, ymd } from "@/lib/format";
 import { DayAgenda } from "./day-agenda";
 import { OSGrouped } from "./os-row";
 
@@ -45,6 +45,7 @@ export function OSPage() {
 
   let list = d.os;
   if (st === "abertas") list = list.filter((o) => o.status === "agendada" || o.status === "em_andamento");
+  else if (st === "aguardando") list = list.filter(aguardandoPg);
   else if (st === "semnf") list = list.filter((o) => o.status === "concluida" && !temNf(o));
   else if (st !== "todas") list = list.filter((o) => o.status === st);
   if (srv) list = list.filter((o) => o.itens.some((i) => i.servicoId === srv));
@@ -100,7 +101,7 @@ export function OSPage() {
           </select>
         </div>
         <div className="chips">
-          {chip("abertas", st, setSt, "Abertas")}{chip("concluida", st, setSt, "Concluídas")}{chip("semnf", st, setSt, "Concluídas sem NF")}
+          {chip("abertas", st, setSt, "Abertas")}{chip("concluida", st, setSt, "Concluídas")}{chip("aguardando", st, setSt, "Aguardando pagamento")}{chip("semnf", st, setSt, "Concluídas sem NF")}
           {chip("cancelada", st, setSt, "Canceladas")}{chip("todas", st, setSt, "Todas")}
         </div>
         <div className="chips">

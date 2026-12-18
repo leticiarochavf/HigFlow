@@ -10,6 +10,7 @@ import { useUI } from "@/features/ui/ui-provider";
 import {
   EMPRESA, FORMAS, UNID, atrasada, brl, corOS, durOS, endTxt, firstName, fmtData, fmtDC, fmtHm, hm, mapsLink,
   numOS, relDia, rotaLink, rotuloNf, semRotaMsg, temNf, today, waLink,
+  aguardandoPg,
 } from "@/lib/format";
 import type { StatusOS } from "@/types/domain";
 import { NfBox } from "./nf-box";
@@ -104,8 +105,8 @@ export function OSView({ id }: { id: string }) {
   return (
     <Sheet title={numOS(o.numero)} footer={footer}>
       <div className="acts">
-        <Pill st={o.status} late={atrasada(o)} />
-        <PgPill p={o.pagamento} />
+        <Pill st={o.status} late={atrasada(o)} pg={o.pagamento} />
+        {!aguardandoPg(o) && <PgPill p={o.pagamento} />}
         {o.contratoId && <span className="tag">Contrato recorrente</span>}
         {temNf(o) && <span className="tag">{rotuloNf(o.nf)}</span>}
       </div>
