@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { I } from "@/components/icons";
 import { useData } from "@/features/data/data-provider";
@@ -13,7 +13,8 @@ export function OSPage() {
   const { d, data } = useData();
   const { openM } = useUI();
   const t = today();
-  const [vw, setVw] = useState<"agenda" | "lista">("agenda");
+  // Telas separadas no menu: "Agenda" = /os (agenda do dia), "OS" = /os?ver=lista (só a lista)
+  const vw: "agenda" | "lista" = useSearchParams().get("ver") === "lista" ? "lista" : "agenda";
   const [day, setDay] = useState(t);
   const [tec, setTec] = useState("");
   const [st, setSt] = useState("abertas");
@@ -22,23 +23,15 @@ export function OSPage() {
   const [srv, setSrv] = useState("");
   const router = useRouter();
 
-  const vchips = (
-    <div className="chips">
-      <button className="chip" aria-pressed={vw === "agenda"} onClick={() => setVw("agenda")}>Agenda do dia</button>
-      <button className="chip" aria-pressed={vw === "lista"} onClick={() => setVw("lista")}>Lista</button>
-    </div>
-  );
-
   if (vw === "agenda") {
     const fs = data.funcionarios.filter((f) => f.ativo);
     const lst = tec ? d.os.filter((o) => o.funcionarioIds.includes(tec)) : d.os;
     return (
       <>
         <div className="topbar">
-          <div><h1>Ordens de serviço</h1><div className="sub">Agenda da equipe por dia</div></div>
+          <div><h1>Agenda</h1><div className="sub">Serviços da equipe por dia</div></div>
           <button className="btn pri" onClick={() => openM("osForm", { preset: { data: day } })}>{I.plus} Nova OS</button>
         </div>
-        {vchips}
         {fs.length > 0 && (
           <div className="chips">
             <button className="chip" aria-pressed={!tec} onClick={() => setTec("")}>Toda a equipe</button>
@@ -95,7 +88,6 @@ export function OSPage() {
         <div><h1>Ordens de serviço</h1><div className="sub">{d.os.length} OS registradas</div></div>
         <button className="btn pri" onClick={() => openM("osForm")}>{I.plus} Nova OS</button>
       </div>
-      {vchips}
       <div className="sec">
         <div className="toolbar">
           <div className="search">
