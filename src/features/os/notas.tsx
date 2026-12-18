@@ -6,6 +6,7 @@ import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
 import { pad } from "@/lib/format";
 import type { OS } from "@/types/domain";
+import { Anexos } from "./anexos";
 
 const fmtNota = (iso: string) => {
   const x = new Date(iso);
@@ -51,6 +52,7 @@ export function Notas({ os }: { os: OS }) {
       )}
       <textarea id="nota-txt" placeholder="Ex.: tecido suede, mancha de vinho no assento do meio; cliente quer impermeabilizar na próxima" value={texto} onChange={(e) => setTexto(e.target.value)} />
       <div><button className="btn sm pri" disabled={busy || !texto.trim()} onClick={adicionar}>Adicionar anotação</button></div>
+      <Anexos os={os} />
     </div>
   );
 }
