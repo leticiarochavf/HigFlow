@@ -1,13 +1,13 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { coordsDe, today } from "@/lib/format";
-import type { Cliente, Contrato, Despesa, Funcionario, Item, Nf, OS, Pagamento, Servico, StatusOS, StatusRetorno } from "@/types/domain";
+import type { Cliente, Contrato, Despesa, FinCategoria, FinTag, Funcionario, Item, Nf, OS, Pagamento, Servico, StatusOS, StatusRetorno } from "@/types/domain";
 import { geocodificar } from "@/lib/geo";
 import { fromItens } from "./mappers";
 
 /** Tabelas (grupos) que a tela mantém em memória. */
 export type DataKey =
   | "servicos" | "clientes" | "funcionarios" | "os" | "notas" | "contratos"
-  | "despesas" | "retornos" | "comissoes" | "pedidos";
+  | "despesas" | "fin" | "retornos" | "comissoes" | "pedidos";
 
 let refreshHook: (keys: DataKey[]) => Promise<void> = async () => {};
 export const setRefreshHook = (fn: (keys: DataKey[]) => Promise<void>) => { refreshHook = fn };
@@ -114,11 +114,37 @@ export const pedirAcesso = (userId: string, nome: string, telefone: string) =>
   mut(["pedidos"], () => ok(sb().from("pedidos_acesso").upsert({ user_id: userId, nome, telefone, em: today() })));
 
 /* ---------- despesas e comissões ---------- */
+/** Lançamento manual (saída ou entrada) com 1 categoria e N tags. */
 export const saveDespesa = (id: string | undefined, d: Partial<Despesa>) =>
   mut(["despesas"], async () => {
-    const row = { descricao: String(d.descricao || "").trim(), categoria: d.categoria || "Outros", valor: Number(d.valor) || 0, data: d.data || today() };
-    await ok(id ? sb().from("despesas").update(row).eq("id", id) : sb().from("despesas").insert(row));
+    const row = {
+      descricao: String(d.descricao || "").trim(), tipo: d.tipo === "entrada" ? "entrada" : "saida",
+      categoria_id: d.categoriaId || null, valor: Number(d.valor) || 0, data: d.data || today(),
+    };
+    const salvo = await ok(
+      id ? sb().from("despesas").update(row).eq("id", id).select("id").single() : sb().from("despesas").insert(row).select("id").single(),
+    );
+    const did = (salvo as { id: string }).id;
+    const tags = [...new Set(d.tagIds || [])];
+    await ok(sb().from("despesa_tags").delete().eq("despesa_id", did));
+    if (tags.length) await ok(sb().from("despesa_tags").insert(tags.map((tag_id) => ({ despesa_id: did, tag_id }))));
   });
+
+/* ---------- categorias e tags do financeiro ---------- */
+const nomeLimpo = (n?: string) => String(n || "").trim().replace(/\s+/g, " ");
+export const saveFinCategoria = (id: string | undefined, c: Partial<FinCategoria>) =>
+  mut(["fin"], async () => {
+    const row = { nome: nomeLimpo(c.nome), tipo: c.tipo || "saida", arquivada: !!c.arquivada };
+    await ok(id ? sb().from("fin_categorias").update(row).eq("id", id) : sb().from("fin_categorias").insert(row));
+  });
+export const saveFinTag = (id: string | undefined, t: Partial<FinTag>) =>
+  mut(["fin"], async () => {
+    const row = { nome: nomeLimpo(t.nome), arquivada: !!t.arquivada };
+    await ok(id ? sb().from("fin_tags").update(row).eq("id", id) : sb().from("fin_tags").insert(row));
+  });
+/** Cria a tag na hora (no formulário do lançamento) e devolve o id. */
+export const criarFinTag = (nome: string) =>
+  mut(["fin"], async () => (await ok(sb().from("fin_tags").insert({ nome: nomeLimpo(nome) }).select("id").single()) as { id: string }).id);
 export const deleteDespesa = (id: string) => mut(["despesas"], () => ok(sb().from("despesas").delete().eq("id", id)));
 export const pagarComissao = (funcionarioId: string, mes: string, valor: number) =>
   mut(["comissoes"], () => ok(sb().from("comissoes").upsert({ funcionario_id: funcionarioId, mes, valor, pago_em: today() })));

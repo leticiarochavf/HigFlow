@@ -6,7 +6,7 @@ import type { Item, Me, Perfil } from "@/types/domain";
 import { setRefreshHook, type DataKey } from "./actions";
 import { computeDerived, EMPTY_DATA, resolveRole, type Data, type Derived, type Role } from "./derived";
 import {
-  toCliente, toComissao, toContrato, toDespesa, toFuncionario, toItem, toNota, toOS, toPedido, toRetorno, toServico,
+  toCliente, toComissao, toContrato, toDespesa, toFinCategoria, toFinTag, toFuncionario, toItem, toNota, toOS, toPedido, toRetorno, toServico,
 } from "./mappers";
 
 type Status = "loading" | "ready" | "error";
@@ -33,7 +33,16 @@ const LOADERS: Record<DataKey, () => Promise<Partial<Data>>> = {
   clientes: async () => ({ clientes: (await all("clientes", ["id"])).map(toCliente) }),
   funcionarios: async () => ({ funcionarios: (await all("funcionarios", ["id"])).map(toFuncionario) }),
   contratos: async () => ({ contratos: (await all("contratos", ["id"])).map(toContrato) }),
-  despesas: async () => ({ despesas: (await all("despesas", ["id"])).map(toDespesa) }),
+  despesas: async () => {
+    const [ds, dt] = await Promise.all([all("despesas", ["id"]), all("despesa_tags", ["despesa_id", "tag_id"])]);
+    const tags = new Map<string, string[]>();
+    for (const r of dt) tags.set(r.despesa_id, [...(tags.get(r.despesa_id) ?? []), r.tag_id]);
+    return { despesas: ds.map((r) => toDespesa(r, tags.get(r.id) ?? [])) };
+  },
+  fin: async () => {
+    const [cs, ts] = await Promise.all([all("fin_categorias", ["nome"]), all("fin_tags", ["nome"])]);
+    return { finCategorias: cs.map(toFinCategoria), finTags: ts.map(toFinTag) };
+  },
   notas: async () => ({ notas: (await all("os_notas", ["id"])).map(toNota) }),
   retornos: async () => ({ retornos: (await all("retornos", ["cliente_id", "servico_id", "os_id"])).map(toRetorno) }),
   comissoes: async () => ({ comissoes: (await all("comissoes", ["funcionario_id", "mes"])).map(toComissao) }),
@@ -55,7 +64,7 @@ const ALL_KEYS = Object.keys(LOADERS) as DataKey[];
 const TABLE_KEY: Record<string, DataKey> = {
   servicos: "servicos", clientes: "clientes", funcionarios: "funcionarios", ordens_servico: "os", os_itens: "os",
   os_notas: "notas", contratos: "contratos", despesas: "despesas", retornos: "retornos", comissoes: "comissoes",
-  pedidos_acesso: "pedidos",
+  pedidos_acesso: "pedidos", despesa_tags: "despesas", fin_categorias: "fin", fin_tags: "fin",
 };
 
 type Ctx = {

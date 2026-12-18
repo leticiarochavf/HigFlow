@@ -35,7 +35,7 @@ export function DashboardPage() {
   const primeira: Record<string, string> = {};
   for (const o of concl) if (!primeira[o.clienteId] || o.data < primeira[o.clienteId]) primeira[o.clienteId] = o.data;
   const novos = Object.values(primeira).filter((x) => noPer(mk(x), meses)).length;
-  const desp = data.despesas.filter((x) => noPer(mk(x.data), meses)).reduce((a, x) => a + (x.valor || 0), 0);
+  const desp = data.despesas.filter((x) => x.tipo === "saida" && noPer(mk(x.data), meses)).reduce((a, x) => a + (x.valor || 0), 0);
   const com = cp.reduce((a, o) => a + comissaoOS(o, d.func), 0);
 
   const delta = (a: number, b: number): ReactNode => {

@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 export type ModalKind =
-  | "osView" | "osForm" | "cliForm" | "cliView" | "contratoForm" | "despForm"
+  | "osView" | "osForm" | "cliForm" | "cliView" | "contratoForm" | "despForm" | "finCats"
   | "funcForm" | "servForm" | "vincular" | "mais" | "assistente" | "cliImport" | "config" | "notif";
 
 type ModalState = { kind: ModalKind; props: Record<string, unknown> } | null;

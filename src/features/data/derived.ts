@@ -1,6 +1,6 @@
 import { addDays, addMonths, today } from "@/lib/format";
 import type {
-  Cliente, Comissao, Contrato, Despesa, Funcionario, Nota, OS, Pedido, Retorno, RetornoSalvo, Servico,
+  Cliente, Comissao, Contrato, Despesa, FinCategoria, FinTag, Funcionario, Nota, OS, Pedido, Retorno, RetornoSalvo, Servico,
 } from "@/types/domain";
 
 export type Data = {
@@ -11,6 +11,8 @@ export type Data = {
   notas: Nota[];
   contratos: Contrato[];
   despesas: Despesa[];
+  finCategorias: FinCategoria[];
+  finTags: FinTag[];
   retornos: RetornoSalvo[];
   comissoes: Comissao[];
   pedidos: Pedido[];
@@ -18,7 +20,7 @@ export type Data = {
 
 export const EMPTY_DATA: Data = {
   servicos: [], clientes: [], funcionarios: [], os: [], notas: [], contratos: [],
-  despesas: [], retornos: [], comissoes: [], pedidos: [],
+  despesas: [], finCategorias: [], finTags: [], retornos: [], comissoes: [], pedidos: [],
 };
 
 export type Derived = {

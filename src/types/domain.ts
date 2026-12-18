@@ -99,13 +99,19 @@ export type Contrato = {
   total: number;
 };
 
+/** Lançamento manual do financeiro (a tabela continua se chamando despesas). */
 export type Despesa = {
   id: string;
   descricao: string;
-  categoria: string;
+  tipo: "saida" | "entrada";
+  categoriaId: string | null;
+  tagIds: string[];
   valor: number;
   data: string;
 };
+
+export type FinCategoria = { id: string; nome: string; tipo: "saida" | "entrada" | "ambos"; arquivada: boolean };
+export type FinTag = { id: string; nome: string; arquivada: boolean };
 
 export type Nota = {
   id: string;

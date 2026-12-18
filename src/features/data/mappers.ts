@@ -1,5 +1,5 @@
 import type {
-  Cliente, Comissao, Contrato, Despesa, Funcionario, Item, Nota, OS, Pedido, RetornoSalvo, Servico,
+  Cliente, Comissao, Contrato, Despesa, FinCategoria, FinTag, Funcionario, Item, Nota, OS, Pedido, RetornoSalvo, Servico,
 } from "@/types/domain";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -46,9 +46,15 @@ export const toContrato = (r: Row): Contrato => ({
   funcionarioIds: r.funcionario_ids || [], total: Number(r.total),
 });
 
-export const toDespesa = (r: Row): Despesa => ({
-  id: r.id, descricao: r.descricao, categoria: r.categoria, valor: Number(r.valor), data: r.data,
+export const toDespesa = (r: Row, tagIds: string[] = []): Despesa => ({
+  id: r.id, descricao: r.descricao, tipo: r.tipo === "entrada" ? "entrada" : "saida", categoriaId: r.categoria_id ?? null,
+  tagIds, valor: Number(r.valor), data: r.data,
 });
+
+export const toFinCategoria = (r: Row): FinCategoria => ({
+  id: r.id, nome: r.nome, tipo: r.tipo === "entrada" || r.tipo === "ambos" ? r.tipo : "saida", arquivada: !!r.arquivada,
+});
+export const toFinTag = (r: Row): FinTag => ({ id: r.id, nome: r.nome, arquivada: !!r.arquivada });
 
 export const toNota = (r: Row): Nota => ({
   id: r.id, osId: r.os_id, texto: r.texto, em: r.em, funcionarioId: r.funcionario_id, origem: r.origem,
