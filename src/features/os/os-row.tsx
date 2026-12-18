@@ -31,7 +31,7 @@ export function OSRow({ o, showDate = true }: { o: OS; showDate?: boolean }) {
       </div>
       <div className="r">
         <span className="num" style={{ fontWeight: 700 }}>{brl(o.total)}</span>
-        <Pill st={o.status} late={atrasada(o)} />
+        <Pill st={o.status} late={atrasada(o)} pg={o.pagamento} />
       </div>
     </button>
   );

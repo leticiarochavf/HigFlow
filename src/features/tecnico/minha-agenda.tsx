@@ -45,7 +45,7 @@ export function MinhaAgenda() {
           <span className="lbl">{prox.status === "em_andamento" ? "Em andamento agora" : "Próximo serviço"}</span>
           <div className="top">
             <span className="hr">{prox.hora ? prox.hora.slice(0, 5) : "--:--"}</span>
-            <Pill st={prox.status} late={atrasada(prox)} />
+            <Pill st={prox.status} late={atrasada(prox)} pg={prox.pagamento} />
           </div>
           <div>
             <h2 style={{ fontSize: "1.2rem" }}>{pc?.nome || "Cliente"}</h2>

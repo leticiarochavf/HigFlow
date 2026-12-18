@@ -19,13 +19,20 @@ export function useAReceber() {
 }
 
 export function AReceberSection({ title = "A receber" }: { title?: string }) {
-  const { list, total } = useAReceber();
+  const { list, total, feito } = useAReceber();
+  const nAg = list.filter((o) => o.status === "concluida").length;
   return (
     <section className="sec">
       <div className="sec-h">
         <h2>{title} · {list.length} OS</h2>
         <span className="num" style={{ fontWeight: 700 }}>Total {brl(total)}</span>
       </div>
+      {nAg > 0 && (
+        <div className="acts">
+          <span className="pill st-aguardando">Aguardando pagamento</span>
+          <span className="small num" style={{ alignSelf: "center", fontWeight: 600 }}>{nAg} OS · {brl(feito)}</span>
+        </div>
+      )}
       <OSGrouped list={list} emptyTitle="Nada a receber" emptyText="Todas as OS marcadas já estão pagas." />
     </section>
   );

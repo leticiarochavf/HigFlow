@@ -109,6 +109,8 @@ main{min-width:0}
 .st-agendada{background:var(--sky);color:var(--sky-ink)}
 .st-em_andamento{background:var(--warn-soft);color:var(--warn)}
 .st-concluida{background:var(--green-soft);color:var(--green-dark)}
+.st-aguardando{background:#efe6fb;color:#5b2a9e}
+:root[data-theme="dark"] .st-aguardando{background:#2c2140;color:#c9a8f5}
 .st-cancelada{background:var(--surface-2);color:var(--muted)}
 .st-atrasada{background:var(--danger-soft);color:var(--danger)}
 /* dashboard */

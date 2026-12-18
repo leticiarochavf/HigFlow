@@ -70,7 +70,7 @@ export function PainelPage() {
           <div className="bar" role="progressbar" aria-label="OS concluídas hoje" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + "%" }} /></div>
           <span className="d">{feitas} de {hoje.length} concluídas</span>
         </div>
-        <div className="card kpi"><span className="lbl">A receber</span><span className="v">{brl(aReceber)}</span><span className={"d" + (aReceberFeito > 0 ? " alerta" : "")}>{brl(aReceberFeito)} de serviços já feitos</span></div>
+        <div className="card kpi"><span className="lbl">A receber</span><span className="v">{brl(aReceber)}</span><span className={"d" + (aReceberFeito > 0 ? " alerta" : "")}>{brl(aReceberFeito)} aguardando pagamento</span></div>
         <div className="card kpi"><span className="lbl">Faturado em {MES[new Date().getMonth()]}</span><span className="v">{brl(fat)}</span><span className="d">OS concluídas no mês</span></div>
         <div className="card kpi"><span className="lbl">Retornos</span><span className="v">{d.retPend.length}</span><span className="d">clientes para oferecer</span></div>
       </div>

@@ -312,7 +312,7 @@ export function DayAgenda({ list, day, setDay, showEquipe }: { list: OS[]; day: 
                       onContextMenu={podeMoverOS(o) ? (e) => e.preventDefault() : undefined}
                     >
                       <span className="h">
-                        {fmtHm(b.start)}–{fmtHm(b.end)}{o.status === "em_andamento" ? " · em andamento" : o.status === "concluida" ? " · concluída" : ""}
+                        {fmtHm(b.start)}–{fmtHm(b.end)}{o.status === "em_andamento" ? " · em andamento" : o.status === "concluida" ? (o.pagamento.status !== "pago" ? " · aguardando pagamento" : " · concluída") : ""}
                       </span>
                       <span className="c">{c?.nome || "Cliente removido"}</span>
                       {hgt >= 58 && <span className="x">{o.itens.map((i) => i.nome).join(", ")}</span>}
