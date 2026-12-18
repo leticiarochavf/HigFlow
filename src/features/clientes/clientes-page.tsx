@@ -7,7 +7,8 @@ import { localizarClientes } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
 import { baixarCsv } from "@/lib/csv";
-import { brl, digits, fmtDC, norm, today } from "@/lib/format";
+import { brl, digits, fmtDC, today } from "@/lib/format";
+import { clienteBate } from "@/lib/busca-cliente";
 import { pontoDe } from "@/lib/geo";
 
 export function ClientesPage() {
@@ -32,8 +33,7 @@ export function ClientesPage() {
 
   let list = [...data.clientes].sort((a, b) => a.nome.localeCompare(b.nome));
   if (q) {
-    const n = norm(q), dq = digits(q);
-    list = list.filter((c) => norm(c.nome).includes(n) || norm(c.bairro).includes(n) || (dq && digits(c.telefone).includes(dq)));
+    list = list.filter((c) => clienteBate(c, q));
   }
 
   const total = data.clientes.length;
@@ -83,7 +83,7 @@ export function ClientesPage() {
       <div className="toolbar">
         <div className="search">
           {I.search}
-          <input id="cli-q" type="search" placeholder="Buscar por nome, bairro ou telefone" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input id="cli-q" type="search" placeholder="Buscar por nome, bairro, telefone ou CPF" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
       {list.length ? (

@@ -1,9 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { I } from "@/components/icons";
 import { Field } from "@/components/ui";
 import { saveCliente } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
+import { clienteBate } from "@/lib/busca-cliente";
 import { brl, cpfOk, fmtCpf, UNID } from "@/lib/format";
 import type { Item } from "@/types/domain";
 
@@ -88,7 +90,16 @@ export function ClientePicker({
   value, set, novo, setNovo,
 }: { value: string; set: (v: string) => void; novo: NovoCliente | null; setNovo: (n: NovoCliente | null) => void }) {
   const { data } = useData();
-  const cs = [...data.clientes].sort((a, b) => a.nome.localeCompare(b.nome));
+  const [q, setQ] = useState("");
+  const todos = [...data.clientes].sort((a, b) => a.nome.localeCompare(b.nome));
+  // Mantém o cliente já escolhido na lista, mesmo que não bata com a busca.
+  const cs = q ? todos.filter((c) => c.id === value || clienteBate(c, q)) : todos;
+  const achados = q ? todos.filter((c) => clienteBate(c, q)).length : 0;
+  const buscar = (v: string) => {
+    setQ(v);
+    const r = v ? todos.filter((c) => clienteBate(c, v)) : [];
+    if (r.length === 1) set(r[0].id);
+  };
   if (novo) {
     return (
       <div className="fset">
@@ -111,7 +122,10 @@ export function ClientePicker({
   }
   return (
     <div className="fr" style={{ alignItems: "end" }}>
-      <Field label="Cliente">
+      <Field label="Buscar cliente">
+        <input id="os-cli-q" type="search" placeholder="Nome, telefone ou CPF" value={q} onChange={(e) => buscar(e.target.value)} />
+      </Field>
+      <Field label={q ? `Cliente (${achados} encontrado${achados === 1 ? "" : "s"})` : "Cliente"}>
         <select id="os-cli" value={value} onChange={(e) => set(e.target.value)}>
           <option value="">Escolha o cliente…</option>
           {cs.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.bairro ? " — " + c.bairro : ""}</option>)}
