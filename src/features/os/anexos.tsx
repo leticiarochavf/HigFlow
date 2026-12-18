@@ -43,6 +43,64 @@ async function comprimir(f: File): Promise<File> {
   }
 }
 
+/** Comprime (se for foto), envia ao Storage e registra em os_anexos. Lança erro se falhar. */
+export async function subirAnexo(osId: string, original: File, legenda: string, funcionarioId: string | null) {
+  const sb = getSupabase();
+  const f = await comprimir(original);
+  if (f.size > MAX_MB * 1048576) throw new Error("grande:" + original.name);
+  const ext = (f.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || "bin").toLowerCase();
+  const caminho = `${osId}/${crypto.randomUUID()}.${ext}`;
+  const up = await sb.storage.from(BUCKET).upload(caminho, f, { contentType: f.type || undefined });
+  if (up.error) throw up.error;
+  const { error } = await sb.from("os_anexos").insert({
+    os_id: osId, caminho, nome: original.name, tipo: f.type, tamanho: f.size,
+    legenda: legenda.trim(), funcionario_id: funcionarioId,
+  });
+  if (error) { await sb.storage.from(BUCKET).remove([caminho]); throw error }
+}
+
+export type AnexoPendente = { id: string; file: File; legenda: string };
+
+/** Anexos escolhidos numa OS nova: ficam na tela e sobem logo depois que a OS é salva. */
+export function AnexosPendentes({ lista, set }: { lista: AnexoPendente[]; set: (l: AnexoPendente[]) => void }) {
+  const camRef = useRef<HTMLInputElement>(null);
+  const arqRef = useRef<HTMLInputElement>(null);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const m: Record<string, string> = {};
+    lista.forEach((p) => { if (ehImg(p.file.type)) m[p.id] = URL.createObjectURL(p.file) });
+    setUrls(m);
+    return () => Object.values(m).forEach((u) => URL.revokeObjectURL(u));
+  }, [lista]);
+  function add(files: FileList | null) {
+    if (files?.length) set([...lista, ...Array.from(files).map((file) => ({ id: crypto.randomUUID(), file, legenda: "" }))]);
+    if (camRef.current) camRef.current.value = "";
+    if (arqRef.current) arqRef.current.value = "";
+  }
+  return (
+    <div className="anx">
+      <span className="lbl">Fotos e documentos ({lista.length})</span>
+      {lista.map((p) => (
+        <div key={p.id} className="anx-pend">
+          {urls[p.id] ? <img src={urls[p.id]} alt="" /> : <span className="anx-doc">{I.os}</span>}
+          <div>
+            <small>{p.file.name} · {kb(p.file.size)}</small>
+            <input placeholder="Legenda (opcional)" value={p.legenda} onChange={(e) => set(lista.map((x) => (x.id === p.id ? { ...x, legenda: e.target.value } : x)))} />
+          </div>
+          <button type="button" className="btn sm ghost" aria-label="Remover" onClick={() => set(lista.filter((x) => x.id !== p.id))}>{I.trash}</button>
+        </div>
+      ))}
+      <div className="acts">
+        <button type="button" className="btn sm" onClick={() => camRef.current?.click()}>📷 Tirar foto</button>
+        <button type="button" className="btn sm" onClick={() => arqRef.current?.click()}>📎 Galeria ou documento</button>
+      </div>
+      {lista.length > 0 && <span className="hint">Os anexos são enviados quando você salvar a OS.</span>}
+      <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={(e) => add(e.target.files)} />
+      <input ref={arqRef} type="file" accept={`image/*,${DOCS}`} multiple hidden onChange={(e) => add(e.target.files)} />
+    </div>
+  );
+}
+
 export function Anexos({ os }: { os: OS }) {
   const { d, role } = useData();
   const { run, toast } = useUI();
@@ -81,22 +139,11 @@ export function Anexos({ os }: { os: OS }) {
     setBusy(true);
     let ok = 0;
     for (const original of Array.from(files)) {
-      const f = await comprimir(original);
-      if (f.size > MAX_MB * 1048576) { toast(`${original.name}: maior que ${MAX_MB} MB`, "err"); continue }
-      const ext = (f.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || "bin").toLowerCase();
-      const caminho = `${os.id}/${crypto.randomUUID()}.${ext}`;
+      if (original.size > MAX_MB * 4 * 1048576) { toast(`${original.name}: arquivo grande demais`, "err"); continue }
       try {
-        await run(async () => {
-          const up = await sb.storage.from(BUCKET).upload(caminho, f, { contentType: f.type || undefined });
-          if (up.error) throw up.error;
-          const { error } = await sb.from("os_anexos").insert({
-            os_id: os.id, caminho, nome: original.name, tipo: f.type, tamanho: f.size,
-            legenda: legenda.trim(), funcionario_id: meuFunc,
-          });
-          if (error) { await sb.storage.from(BUCKET).remove([caminho]); throw error }
-        });
+        await run(() => subirAnexo(os.id, original, legenda, meuFunc));
         ok++;
-      } catch { /* aviso já mostrado */ }
+      } catch (e) { if (e instanceof Error && e.message.startsWith("grande:")) toast(`${original.name}: maior que ${MAX_MB} MB`, "err") }
     }
     if (ok) { toast(ok > 1 ? `${ok} anexos salvos` : "Anexo salvo"); setLegenda("") }
     if (camRef.current) camRef.current.value = "";

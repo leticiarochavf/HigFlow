@@ -8,7 +8,7 @@ import { useUI } from "@/features/ui/ui-provider";
 import { NF_VAZIA, STATUS, brl, clone, cpfOk, numOS, today } from "@/lib/format";
 import type { Item, OS, Pagamento, StatusOS } from "@/types/domain";
 import { RotaSugestao } from "./rota-sugestao";
-import { Anexos } from "./anexos";
+import { Anexos, AnexosPendentes, subirAnexo, type AnexoPendente } from "./anexos";
 import { ClientePicker, FuncPicker, ItemsEditor, ensureCliente, itemVazio, semValor, sumItens, type NovoCliente } from "./editors";
 
 type Form = {
@@ -36,8 +36,10 @@ type Props = {
 };
 
 export function OSForm({ os, preset, retorno }: Props) {
-  const { data } = useData();
-  const { run, closeM } = useUI();
+  const { data, role } = useData();
+  const { run, closeM, toast } = useUI();
+  const [pend, setPend] = useState<AnexoPendente[]>([]);
+  const meuFunc = role.r === "admin" || role.r === "func" ? role.f?.id ?? null : null;
   const [f, setF] = useState<Form>(() =>
     os
       ? clone({ ...os, duracao: os.duracao })
@@ -91,7 +93,14 @@ export function OSForm({ os, preset, retorno }: Props) {
         os ? "OS atualizada" : "OS criada",
       );
       if (retorno) await setRetorno(retorno.clienteId, retorno.servicoId, retorno.osId, "agendado").catch(() => {});
-      void osId;
+      if (!os && osId && pend.length) {
+        let falhou = 0;
+        for (const p of pend) {
+          try { await subirAnexo(osId, p.file, p.legenda, meuFunc) } catch (e) { console.error(e); falhou++ }
+        }
+        if (falhou) toast(`${falhou} anexo(s) não subiram. Abra a OS e anexe de novo.`, "err");
+        else toast(pend.length > 1 ? `${pend.length} anexos salvos` : "Anexo salvo");
+      }
       closeM();
     } catch {
       setBusy(false);
@@ -167,7 +176,7 @@ export function OSForm({ os, preset, retorno }: Props) {
         <Field label="Observações">
           <textarea id="os-obs" placeholder="Ex.: sofá retrátil 3 lugares, mancha de café no assento" value={f.obs} onChange={(e) => s("obs", e.target.value)} />
         </Field>
-        {os?.id ? <Anexos os={os} /> : <span className="hint">📎 Fotos e documentos: salve a OS e depois anexe ao abrir ou editar.</span>}
+        {os?.id ? <Anexos os={os} /> : <AnexosPendentes lista={pend} set={setPend} />}
         <div className="tot"><span>Total</span><b>{brl(total)}</b></div>
         {antec > 0 && f.pagamento.status !== "pago" && <div className="tot"><span>Falta receber</span><b>{brl(Math.max(0, total - antec))}</b></div>}
         {err && <div className="note">{err}</div>}

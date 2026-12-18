@@ -324,3 +324,7 @@ body.ag-arrastando .ag-blk{cursor:grabbing}
 .ag-aviso{margin:0;position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.2);z-index:60;background:var(--green);color:var(--green-ink);padding:8px 12px;border-radius:10px;font-size:.85rem;font-weight:600;text-align:center}
 .ag-conf{width:min(420px,100%)}
 .ag-conf-t{font-family:var(--font-display);font-size:1.15rem}
+.anx-pend{display:flex;gap:8px;align-items:center}
+.anx-pend img,.anx-pend .anx-doc{width:56px;height:56px;flex:0 0 56px;object-fit:cover;border-radius:7px;aspect-ratio:auto}
+.anx-pend>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.anx-pend small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
