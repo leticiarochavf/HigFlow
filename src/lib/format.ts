@@ -107,31 +107,61 @@ export const waLink = (tel: string | null | undefined, msg?: string) => {
   return `https://wa.me/${d}${msg ? `?text=${encodeURIComponent(msg)}` : ""}`;
 };
 export const endTxt = (c: Partial<Cliente> | null | undefined) =>
-  c ? [c.endereco, c.bairro, c.cidade].filter(Boolean).join(", ") : "";
-export const isUrl = (u: string | null | undefined) =>
-  /^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(String(u || "").trim());
+  c ? [c.endereco, c.bairro, c.cidade].map((x) => String(x || "").trim()).filter(Boolean).join(", ") : "";
+const URL_MAPS = /https?:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)\S*/i;
+/** Link do Maps de dentro do campo (aceita texto colado em volta, espaços e http://). */
+export const linkMaps = (u: string | null | undefined) => {
+  const m = String(u || "").match(URL_MAPS);
+  return m ? m[0].replace(/^http:/i, "https:") : null;
+};
+export const isUrl = (u: string | null | undefined) => !!linkMaps(u);
 export const coordsDe = (u: string | null | undefined) => {
-  const m = String(u || "").match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
+  const s = String(u || "");
+  // pino do lugar (!3d lat !4d lng) vale mais que o centro da tela (@lat,lng)
+  const pin = s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+  if (pin) return pin[1] + "," + pin[2];
+  const m = s.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/);
   return m ? m[1] + "," + m[2] : null;
 };
-export const destino = (c: Partial<Cliente> | null | undefined) => (c ? coordsDe(c.mapsUrl) || endTxt(c) || null : null);
+/** Só a cidade (que vem preenchida por padrão) não é endereço. */
+export const temEndereco = (c: Partial<Cliente> | null | undefined) =>
+  !!c && !!(String(c.endereco || "").trim() || String(c.bairro || "").trim());
+export const destino = (c: Partial<Cliente> | null | undefined) => {
+  if (!c) return null;
+  const k = coordsDe(c.mapsUrl);
+  if (k) return k;
+  // CEP sem traço (88801000) vira 88801-000, que o Maps reconhece mesmo sem número
+  if (temEndereco(c)) return endTxt(c).replace(/\b(\d{5})\.?(\d{3})\b/g, "$1-$2") + ", Brasil";
+  return c.lat != null && c.lng != null && Number.isFinite(c.lat) && Number.isFinite(c.lng) ? c.lat + "," + c.lng : null;
+};
 export const mapsLink = (c: Partial<Cliente> | null | undefined) => {
-  if (c && isUrl(c.mapsUrl)) return String(c.mapsUrl).trim();
+  const l = linkMaps(c?.mapsUrl);
+  if (l) return l;
   const q = destino(c);
   return q ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}` : null;
 };
 export const rotaLink = (c: Partial<Cliente> | null | undefined) => {
   const q = destino(c);
   if (q) return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(q)}&travelmode=driving`;
-  return c && isUrl(c.mapsUrl) ? String(c.mapsUrl).trim() : null;
+  return linkMaps(c?.mapsUrl);
 };
-export const rotaDia = (cs: Array<Partial<Cliente>>) => {
+/** Por que não há rota (null = há rota). Mensagem para o técnico. */
+export const semRotaMsg = (c: Partial<Cliente> | null | undefined) =>
+  !c ? "Cliente não encontrado. Peça ao escritório o endereço."
+  : rotaLink(c) ? null
+  : "Sem endereço deste cliente. Ligue ou mande WhatsApp pedindo o endereço ou a localização, e avise o escritório para cadastrar.";
+const dirUrl = (ds: string[], origem?: string) => {
+  const dest = ds[ds.length - 1], wp = ds.slice(0, -1);
+  return `https://www.google.com/maps/dir/?api=1${origem ? "&origin=" + encodeURIComponent(origem) : ""}&destination=${encodeURIComponent(dest)}${wp.length ? "&waypoints=" + encodeURIComponent(wp.join("|")) : ""}&travelmode=driving`;
+};
+/** Rota do dia em partes de até 4 paradas (o Maps no navegador do celular só aceita 3 paradas intermediárias). */
+export const rotasDia = (cs: Array<Partial<Cliente>>) => {
   const ds = cs.map(destino).filter((x): x is string => !!x).filter((d, i, a) => a.indexOf(d) === i);
-  if (!ds.length) return null;
-  const dest = ds[ds.length - 1];
-  const wp = ds.slice(0, -1).slice(0, 9);
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dest)}${wp.length ? "&waypoints=" + encodeURIComponent(wp.join("|")) : ""}&travelmode=driving`;
+  const out: string[] = [];
+  for (let i = 0; i < ds.length; i += 4) out.push(dirUrl(ds.slice(i, i + 4), i ? ds[i - 1] : undefined));
+  return { links: out, semEndereco: cs.length - cs.filter((c) => destino(c)).length };
 };
+export const rotaDia = (cs: Array<Partial<Cliente>>) => rotasDia(cs).links[0] || null;
 
 /* ---------- cores da agenda ---------- */
 export const CORES: Record<string, { n: string; bd: string; bg: string; fg: string }> = {
