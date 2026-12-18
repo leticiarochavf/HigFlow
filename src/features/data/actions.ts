@@ -178,10 +178,12 @@ export const saveOS = (id: string | undefined, o: OSInput) =>
     return ok(sb().rpc("salvar_os", { p_id: id ?? null, p_os: payload, p_itens: fromItens(o.itens) })) as PromiseLike<string>;
   });
 
-export type OSPatch = { status?: StatusOS; concluidaEm?: string | null; pagamento?: Partial<Pagamento>; cor?: string; nf?: Nf };
+export type OSPatch = { data?: string; hora?: string; status?: StatusOS; concluidaEm?: string | null; pagamento?: Partial<Pagamento>; cor?: string; nf?: Nf };
 export const patchOS = (id: string, p: OSPatch) =>
   mut(["os"], async () => {
     const row: Record<string, unknown> = {};
+    if (p.data !== undefined) row.data = p.data;
+    if (p.hora !== undefined) row.hora = p.hora;
     if (p.status !== undefined) row.status = p.status;
     if (p.concluidaEm !== undefined) row.concluida_em = p.concluidaEm;
     if (p.cor !== undefined) row.cor = p.cor;
