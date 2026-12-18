@@ -8,8 +8,8 @@ import { deleteOS, patchOS } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
 import {
-  EMPRESA, FORMAS, UNID, atrasada, brl, corOS, destino, durOS, endTxt, firstName, fmtData, fmtDC, fmtHm, hm, isUrl, mapsLink,
-  numOS, relDia, rotaLink, rotuloNf, temNf, today, waLink,
+  EMPRESA, FORMAS, UNID, atrasada, brl, corOS, durOS, endTxt, firstName, fmtData, fmtDC, fmtHm, hm, mapsLink,
+  numOS, relDia, rotaLink, rotuloNf, semRotaMsg, temNf, today, waLink,
 } from "@/lib/format";
 import type { StatusOS } from "@/types/domain";
 import { NfBox } from "./nf-box";
@@ -121,7 +121,7 @@ export function OSView({ id }: { id: string }) {
           {mapsLink(c) && <a className="btn sm" href={mapsLink(c)!} target="_blank" rel="noopener noreferrer">Ver local</a>}
           <WaBtn tel={c?.telefone} msg={msg} sm />
         </div>
-        {!destino(c) && !isUrl(c?.mapsUrl) && <span className="hint">Sem endereço ou link do Maps neste cliente.</span>}
+        {semRotaMsg(c) && <span className="hint" role="alert">{semRotaMsg(c)}</span>}
       </div>
 
       <dl className="kv">

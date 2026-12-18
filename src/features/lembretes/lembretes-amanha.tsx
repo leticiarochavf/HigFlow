@@ -3,7 +3,7 @@
 import { I } from "@/components/icons";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
-import { addDays, firstName, parseYmd, rotaDia, today } from "@/lib/format";
+import { addDays, firstName, parseYmd, rotasDia, today } from "@/lib/format";
 
 /** Próximo dia de trabalho: amanhã, pulando domingo. */
 export const diaAlvo = (t = today()) => {
@@ -27,7 +27,7 @@ export function LembretesAmanha() {
   const lista = d.os
     .filter((o) => o.data === dia && o.status !== "cancelada")
     .sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99"));
-  const rota = rotaDia(lista.map((o) => d.cli[o.clienteId]).filter(Boolean));
+  const rota = rotasDia(lista.map((o) => d.cli[o.clienteId]).filter(Boolean));
   const titulo = diaTxt(dia);
 
   return (
@@ -54,7 +54,8 @@ export function LembretesAmanha() {
           </button>
         );
       })}
-      {rota && <a className="btn" href={rota} target="_blank" rel="noopener noreferrer">{I.pin} Ver rota no Maps</a>}
+      {rota.links.map((u, i) => <a key={u} className="btn" href={u} target="_blank" rel="noopener noreferrer">{I.pin} Ver rota no Maps{rota.links.length > 1 ? ` (parte ${i + 1}/${rota.links.length})` : ""}</a>)}
+          {rota.semEndereco > 0 && <span className="hint">{rota.semEndereco} cliente(s) sem endereço ficaram fora da rota.</span>}
     </section>
   );
 }

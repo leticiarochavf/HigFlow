@@ -9,7 +9,7 @@ import { useData } from "@/features/data/data-provider";
 import { DayAgenda } from "@/features/os/day-agenda";
 import { OSRow } from "@/features/os/os-row";
 import { useUI } from "@/features/ui/ui-provider";
-import { EMPRESA, atrasada, brl, endTxt, firstName, rotaLink, today } from "@/lib/format";
+import { EMPRESA, atrasada, brl, endTxt, firstName, rotaLink, semRotaMsg, today } from "@/lib/format";
 
 /** Visão do técnico: só as OS em que ele está escalado. */
 export function MinhaAgenda() {
@@ -50,6 +50,7 @@ export function MinhaAgenda() {
           <div>
             <h2 style={{ fontSize: "1.2rem" }}>{pc?.nome || "Cliente"}</h2>
             <div className="small muted">{endTxt(pc) || "Endereço não cadastrado"}</div>
+            {semRotaMsg(pc) && <div className="note" role="alert" style={{ marginTop: 6 }}>{semRotaMsg(pc)}</div>}
           </div>
           <div className="info">
             {prox.itens.map((i) => `${i.qtd}× ${i.nome}`).join(" · ") || "Sem serviços"}

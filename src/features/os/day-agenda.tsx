@@ -7,7 +7,7 @@ import { useData } from "@/features/data/data-provider";
 import { patchOS } from "@/features/data/actions";
 import { useUI } from "@/features/ui/ui-provider";
 import {
-  DIA, addDays, corDe, corOS, durOS, firstName, fmtData, fmtHm, hm, pad, parseYmd, relDia, rotaDia, today,
+  DIA, addDays, corDe, corOS, durOS, firstName, fmtData, fmtHm, hm, pad, parseYmd, relDia, rotasDia, today,
 } from "@/lib/format";
 import type { OS } from "@/types/domain";
 import { OSRow } from "./os-row";
@@ -80,7 +80,7 @@ export function DayAgenda({ list, day, setDay, showEquipe }: { list: OS[]; day: 
   const H = (h1 - h0) * PX;
   const agora = new Date();
   const nowM = agora.getHours() * 60 + agora.getMinutes();
-  const rota = rotaDia(
+  const rota = rotasDia(
     doDia.filter((o) => o.status !== "concluida").sort((a, b) => a.hora.localeCompare(b.hora)).map((o) => d.cli[o.clienteId]).filter(Boolean),
   );
   const rd = relDia(day);
@@ -262,7 +262,8 @@ export function DayAgenda({ list, day, setDay, showEquipe }: { list: OS[]; day: 
         </h2>
         <div className="acts">
           {day !== t && <button className="btn sm" onClick={() => setDay(t)}>Hoje</button>}
-          {rota && <a className="btn sm pri" href={rota} target="_blank" rel="noopener noreferrer">{I.pin} Rota do dia no Maps</a>}
+          {rota.links.map((u, i) => <a key={u} className="btn sm pri" href={u} target="_blank" rel="noopener noreferrer">{I.pin} Rota do dia no Maps{rota.links.length > 1 ? ` (parte ${i + 1}/${rota.links.length})` : ""}</a>)}
+          {rota.semEndereco > 0 && <span className="hint">{rota.semEndereco} cliente(s) sem endereço ficaram fora da rota.</span>}
         </div>
       </div>
 
