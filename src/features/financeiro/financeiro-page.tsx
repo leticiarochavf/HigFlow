@@ -8,7 +8,7 @@ import { useData } from "@/features/data/data-provider";
 import { comissaoDe, comissaoOS } from "@/features/data/derived";
 import { AReceberSection } from "@/features/os/a-receber";
 import { useUI } from "@/features/ui/ui-provider";
-import { FORMAS, MESL, brl, fmtDC, mk, shiftMes, today } from "@/lib/format";
+import { FORMAS, MESL, addDays, brl, fmtDC, fmtData, mk, shiftMes, today } from "@/lib/format";
 import { Bars } from "./bars";
 import { Lancamentos } from "./lancamentos";
 
@@ -16,20 +16,25 @@ export function FinanceiroPage() {
   const { d, data } = useData();
   const { run, openM } = useUI();
   const [m, setM] = useState(mk(today()));
-  const [dia, setDia] = useState(today());
+  // dia = null → visão do mês (padrão); dia = "aaaa-mm-dd" → tudo recalculado só para aquele dia
+  const [dia, setDiaSt] = useState<string | null>(null);
+  const setDia = (v: string | null) => { setDiaSt(v); if (v) setM(mk(v)) };
+  /** está no período escolhido (o dia, se escolhido; senão o mês) */
+  const noPer = (s: string | null | undefined) => (dia ? String(s || "").slice(0, 10) === dia : mk(s) === m);
+  const per = dia ? "do dia" : "do mês";
 
   const concl = d.os.filter((o) => o.status === "concluida");
-  const doMes = concl.filter((o) => mk(o.data) === m);
+  const doMes = concl.filter((o) => noPer(o.data));
   const fat = doMes.reduce((a, o) => a + (o.total || 0), 0);
-  const rec = d.os.filter((o) => o.pagamento.status === "pago" && mk(o.pagamento.pagoEm) === m).reduce((a, o) => a + (o.total || 0), 0);
+  const rec = d.os.filter((o) => o.pagamento.status === "pago" && noPer(o.pagamento.pagoEm)).reduce((a, o) => a + (o.total || 0), 0);
   const saidas = data.despesas.filter((x) => x.tipo === "saida");
   const entradas = data.despesas.filter((x) => x.tipo === "entrada");
-  const despT = saidas.filter((x) => mk(x.data) === m).reduce((a, x) => a + (x.valor || 0), 0);
-  const entT = entradas.filter((x) => mk(x.data) === m).reduce((a, x) => a + (x.valor || 0), 0);
+  const despT = saidas.filter((x) => noPer(x.data)).reduce((a, x) => a + (x.valor || 0), 0);
+  const entT = entradas.filter((x) => noPer(x.data)).reduce((a, x) => a + (x.valor || 0), 0);
 
   const com = data.funcionarios
     .map((f) => {
-      const os = doMes.filter((o) => o.fechadoPor === f.id);
+      const os = concl.filter((o) => mk(o.data) === m && o.fechadoPor === f.id);
       return { f, n: os.length, v: os.reduce((a, o) => a + comissaoDe(o, f), 0), pago: data.comissoes.find((c) => c.funcionarioId === f.id && c.mes === m) };
     })
     .filter((x) => x.n > 0);
@@ -46,13 +51,6 @@ export function FinanceiroPage() {
     return { k, fa: fa + en, sa: de + co };
   });
 
-  const doDia = concl.filter((o) => String(o.data || "").slice(0, 10) === dia);
-  const diaFa = doDia.reduce((a, o) => a + (o.total || 0), 0);
-  const diaEn = entradas.filter((x) => String(x.data || "").slice(0, 10) === dia).reduce((a, x) => a + (x.valor || 0), 0);
-  const diaDe = saidas.filter((x) => String(x.data || "").slice(0, 10) === dia).reduce((a, x) => a + (x.valor || 0), 0);
-  const diaCo = doDia.reduce((a, o) => a + comissaoOS(o, d.func), 0);
-  const diaRec = d.os.filter((o) => o.pagamento.status === "pago" && String(o.pagamento.pagoEm || "").slice(0, 10) === dia).reduce((a, o) => a + (o.total || 0), 0);
-
   const tops: Record<string, { n: number; v: number }> = {};
   for (const o of doMes) {
     for (const it of o.itens) {
@@ -66,20 +64,34 @@ export function FinanceiroPage() {
 
   const formas: Record<string, number> = {};
   for (const o of d.os) {
-    if (o.pagamento.status === "pago" && mk(o.pagamento.pagoEm) === m) formas[o.pagamento.forma] = (formas[o.pagamento.forma] || 0) + (o.total || 0);
+    if (o.pagamento.status === "pago" && noPer(o.pagamento.pagoEm)) formas[o.pagamento.forma] = (formas[o.pagamento.forma] || 0) + (o.total || 0);
   }
 
   return (
     <>
       <div className="topbar">
-        <div><h1>Financeiro</h1><div className="sub">Relatório mensal, lançamentos e comissões</div></div>
-        <MonthNav m={m} set={setM} />
+        <div><h1>Financeiro</h1><div className="sub">Relatório {dia ? "do dia" : "mensal"}, lançamentos e comissões</div></div>
+        <div className="toolbar" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <div className="toolbar" style={{ gap: 4 }}>
+            <button type="button" className="chip" aria-pressed={!dia} onClick={() => setDia(null)}>Mês</button>
+            <button type="button" className="chip" aria-pressed={!!dia} onClick={() => setDia(dia || (mk(today()) === m ? today() : m + "-01"))}>Dia</button>
+          </div>
+          {dia ? (
+            <div className="toolbar">
+              <button className="icon-btn" aria-label="Dia anterior" onClick={() => setDia(addDays(dia, -1))}>{I.left}</button>
+              <input id="fin-dia" type="date" aria-label="Escolher dia" value={dia} onChange={(e) => e.target.value && setDia(e.target.value)} style={{ width: "auto", minHeight: 36, padding: "6px 10px" }} />
+              <button className="icon-btn" aria-label="Próximo dia" onClick={() => setDia(addDays(dia, 1))}>{I.right}</button>
+            </div>
+          ) : (
+            <MonthNav m={m} set={setM} />
+          )}
+        </div>
       </div>
 
       <div className="kpis">
-        <div className="card kpi hl"><span className="lbl">Resultado do mês</span><span className="v">{brl(res)}</span><span className="d">faturado{entT ? " + entradas" : ""} − despesas − comissões</span></div>
-        <div className="card kpi"><span className="lbl">Faturado</span><span className="v">{brl(fat)}</span><span className="d">{doMes.length} OS concluídas · ticket {brl(doMes.length ? fat / doMes.length : 0)}</span></div>
-        <div className="card kpi"><span className="lbl">Recebido</span><span className="v">{brl(rec)}</span><span className="d">entrou no caixa no mês</span></div>
+        <div className="card kpi hl"><span className="lbl">Resultado {per}</span><span className="v">{brl(res)}</span><span className="d">faturado{entT ? " + entradas" : ""} − despesas − comissões</span></div>
+        <div className="card kpi"><span className="lbl">Faturado</span><span className="v">{brl(fat)}</span><span className="d">{doMes.length} OS concluída{doMes.length === 1 ? "" : "s"} · ticket {brl(doMes.length ? fat / doMes.length : 0)}</span></div>
+        <div className="card kpi"><span className="lbl">Recebido</span><span className="v">{brl(rec)}</span><span className="d">entrou no caixa {dia ? "no dia" : "no mês"}</span></div>
         <div className="card kpi"><span className="lbl">Despesas + comissões</span><span className="v">{brl(despT + comT)}</span><span className="d">{brl(despT)} + {brl(comT)}</span></div>
       </div>
 
@@ -93,21 +105,10 @@ export function FinanceiroPage() {
             </div>
           </div>
           <Bars serie={serie} atual={m} />
-          <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
-            <div className="sec-h" style={{ gap: 10 }}>
-              <span className="lbl">Ver por dia</span>
-              <input id="fin-dia" type="date" value={dia} onChange={(e) => setDia(e.target.value || today())} style={{ width: "auto", minHeight: 36, padding: "6px 10px" }} />
-            </div>
-            <div className="kpis" style={{ gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8 }}>
-              <div className="card kpi hl"><span className="lbl">Faturado</span><span className="v">{brl(diaFa)}</span><span className="d">{doDia.length} OS concluída{doDia.length === 1 ? "" : "s"}</span></div>
-              <div className="card kpi"><span className="lbl">Recebido</span><span className="v">{brl(diaRec)}</span><span className="d">entrou no caixa</span></div>
-              <div className="card kpi"><span className="lbl">Saídas</span><span className="v">{brl(diaDe + diaCo)}</span><span className="d">despesas + comissões</span></div>
-              <div className="card kpi"><span className="lbl">Saldo</span><span className="v" style={{ color: diaFa + diaEn - diaDe - diaCo < 0 ? "var(--danger)" : undefined }}>{brl(diaFa + diaEn - diaDe - diaCo)}</span><span className="d">faturado{diaEn ? " + entradas" : ""} − saídas</span></div>
-            </div>
-          </div>
+          {dia && <span className="muted small">Mostrando {fmtData(dia)}. O gráfico segue por mês.</span>}
         </section>
         <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
-          <h2>Serviços que mais faturaram</h2>
+          <h2>Serviços que mais faturaram {dia ? "no dia" : ""}</h2>
           {top.length ? (
             top.map(([n, v]) => (
               <div className="hbar" key={n}>
@@ -117,7 +118,7 @@ export function FinanceiroPage() {
               </div>
             ))
           ) : (
-            <span className="muted small">Sem OS concluídas neste mês.</span>
+            <span className="muted small">Sem OS concluídas {dia ? "neste dia" : "neste mês"}.</span>
           )}
           {Object.keys(formas).length > 0 && (
             <div style={{ borderTop: "1px solid var(--line)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 6 }}>
@@ -160,7 +161,7 @@ export function FinanceiroPage() {
         )}
       </section>
 
-      <Lancamentos m={m} />
+      <Lancamentos m={m} dia={dia} />
 
       <AReceberSection title="Contas a receber" />
 
