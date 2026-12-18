@@ -17,16 +17,16 @@ type Linha = {
 };
 
 /** Lista de lançamentos com filtros (período, tipo, categoria, tags) e totais do que está filtrado. */
-export function Lancamentos({ m }: { m: string }) {
+export function Lancamentos({ m, dia }: { m: string; dia?: string | null }) {
   const { d, data } = useData();
   const { openM } = useUI();
   const fimMes = (k: string) => addDays(addMonths(k + "-01", 1), -1);
-  const [de, setDe] = useState(m + "-01");
-  const [ate, setAte] = useState(fimMes(m));
+  const [de, setDe] = useState(dia || m + "-01");
+  const [ate, setAte] = useState(dia || fimMes(m));
   const [tipo, setTipo] = useState<"" | Despesa["tipo"]>("");
   const [cat, setCat] = useState("");
   const [tags, setTags] = useState<string[]>([]);
-  useEffect(() => { setDe(m + "-01"); setAte(fimMes(m)) }, [m]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setDe(dia || m + "-01"); setAte(dia || fimMes(m)) }, [m, dia]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const catNome: Record<string, string> = Object.fromEntries(data.finCategorias.map((c) => [c.id, c.nome]));
   const tagNome: Record<string, string> = Object.fromEntries(data.finTags.map((t) => [t.id, t.nome]));
