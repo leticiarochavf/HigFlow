@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { BrandStack, Mark, Wordmark } from "@/components/brand";
 import { I } from "@/components/icons";
@@ -18,7 +18,7 @@ type NavItem = [href: string, label: string, icon: ReactElement];
 
 /** Menu lateral do admin, enxuto: dia a dia e gestão, separados por uma linha. Equipe e Serviços ficam em Configurações. */
 const GRUPOS_ADMIN: NavItem[][] = [
-  [["/painel", "Painel", I.home], ["/os", "OS", I.os], ["/clientes", "Clientes", I.users], ["/recorrencia", "Recorrência", I.repeat]],
+  [["/painel", "Painel", I.home], ["/os", "Agenda", I.cal], ["/os?ver=lista", "OS", I.os], ["/clientes", "Clientes", I.users], ["/recorrencia", "Recorrência", I.repeat]],
   [["/financeiro", "Financeiro", I.cash], ["/indicadores", "Indicadores", I.chart], ["/relatorios", "Relatórios", I.doc]],
 ];
 const CADASTROS: NavItem[] = [["/equipe", "Equipe", I.team], ["/servicos", "Serviços", I.tag]];
@@ -28,7 +28,7 @@ const FUNC_PATHS = NAV_FUNC.map((n) => n[0]);
 // celular (admin): Painel, OS, [+ Nova OS], Clientes, Mais
 const MOB_ADMIN: NavItem[] = [["/painel", "Painel", I.home], ["/os", "OS", I.os], ["__nova", "Nova OS", I.plus], ["/clientes", "Clientes", I.users], ["__mais", "Mais", I.more]];
 const MOB_FUNC: NavItem[] = [["/agenda", "Agenda", I.cal], ["__assist", "Assistente", I.chat], ["/comissoes", "Comissões", I.coin]];
-const MAIS_ITENS = NAV_ADMIN.filter((n) => !MOB_ADMIN.some((m) => m[0] === n[0]));
+const MAIS_ITENS = NAV_ADMIN.filter((n) => !n[0].startsWith("/os") && !MOB_ADMIN.some((m) => m[0] === n[0]));
 const MAIS_PATHS = MAIS_ITENS.map((n) => n[0]);
 
 const Msg = ({ t, children }: { t: string; children: ReactNode }) => (
@@ -138,6 +138,8 @@ export function MaisSheet() {
 export function AppShell({ children }: { children: ReactNode }) {
   const { status, slow, role, me, verComo } = useData();
   const pathname = usePathname();
+  const ver = useSearchParams().get("ver");
+  const atual = pathname + (ver ? "?ver=" + ver : "");
   const router = useRouter();
   const { openM } = useUI();
 
@@ -198,7 +200,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           {grupos.map((itens, gi) => (
             <div key={gi} className={"nav-g" + (gi ? " sep" : "")}>
               {itens.map(([href, label, icn]) => (
-                <Link key={href} href={href} className="nav-a" aria-current={pathname === href ? "page" : undefined}>{icn} {label}</Link>
+                <Link key={href} href={href} className="nav-a" aria-current={atual === href ? "page" : undefined}>{icn} {label}</Link>
               ))}
             </div>
           ))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { I } from "@/components/icons";
 import { useData } from "@/features/data/data-provider";
@@ -13,7 +13,8 @@ export function OSPage() {
   const { d, data } = useData();
   const { openM } = useUI();
   const t = today();
-  const [vw, setVw] = useState<"agenda" | "lista">("agenda");
+  // ?ver=lista abre a lista; sem parâmetro, a agenda do dia (o menu lateral tem um item para cada)
+  const vw: "agenda" | "lista" = useSearchParams().get("ver") === "lista" ? "lista" : "agenda";
   const [day, setDay] = useState(t);
   const [tec, setTec] = useState("");
   const [st, setSt] = useState("abertas");
@@ -21,6 +22,7 @@ export function OSPage() {
   const [q, setQ] = useState("");
   const [srv, setSrv] = useState("");
   const router = useRouter();
+  const setVw = (v: "agenda" | "lista") => router.replace(v === "lista" ? "/os?ver=lista" : "/os");
 
   const vchips = (
     <div className="chips">
