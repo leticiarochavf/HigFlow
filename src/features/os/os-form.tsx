@@ -8,6 +8,7 @@ import { useUI } from "@/features/ui/ui-provider";
 import { NF_VAZIA, STATUS, brl, clone, cpfOk, numOS, today } from "@/lib/format";
 import type { Item, OS, Pagamento, StatusOS } from "@/types/domain";
 import { RotaSugestao } from "./rota-sugestao";
+import { Anexos } from "./anexos";
 import { ClientePicker, FuncPicker, ItemsEditor, ensureCliente, itemVazio, semValor, sumItens, type NovoCliente } from "./editors";
 
 type Form = {
@@ -166,6 +167,7 @@ export function OSForm({ os, preset, retorno }: Props) {
         <Field label="Observações">
           <textarea id="os-obs" placeholder="Ex.: sofá retrátil 3 lugares, mancha de café no assento" value={f.obs} onChange={(e) => s("obs", e.target.value)} />
         </Field>
+        {os?.id ? <Anexos os={os} /> : <span className="hint">📎 Fotos e documentos: salve a OS e depois anexe ao abrir ou editar.</span>}
         <div className="tot"><span>Total</span><b>{brl(total)}</b></div>
         {antec > 0 && f.pagamento.status !== "pago" && <div className="tot"><span>Falta receber</span><b>{brl(Math.max(0, total - antec))}</b></div>}
         {err && <div className="note">{err}</div>}
