@@ -208,7 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <button type="button" className="who cfg-btn" style={slow ? { marginTop: 0 } : undefined} onClick={() => openM("config")} aria-label="Configurações">
             {I.gear}
             <span className="main">
-              <b>{role.f?.nome || (me?.isOwner ? "Proprietário" : "Administrador")}</b>
+              <b>Configurações</b>
             </span>
           </button>
         </aside>
