@@ -63,7 +63,10 @@ function layoutDia(lista: OS[]): Bloco[] {
 export function DayAgenda({ list, day, setDay, showEquipe }: { list: OS[]; day: string; setDay: (d: string) => void; showEquipe?: boolean }) {
   const { d, role } = useData();
   const { openM, run } = useUI();
-  const podeMover = role.r === "admin"; // técnico não altera data/hora da OS (gatilho os_func_guard)
+  // admin move qualquer OS; técnico só as OS em que está escalado (RLS + gatilho os_func_guard)
+  const meuId = role.r === "func" ? role.f.id : null;
+  const podeMover = role.r === "admin" || !!meuId;
+  const podeMoverOS = (o: OS) => role.r === "admin" || (!!meuId && o.funcionarioIds.includes(meuId));
   const t = today();
   const PX = 60;
   const semana = semanaDe(day);
@@ -191,7 +194,7 @@ export function DayAgenda({ list, day, setDay, showEquipe }: { list: OS[]; day: 
   const cancela = () => solta();
 
   const onDown = (e: RPointerEvent<HTMLButtonElement>, o: OS, start: number) => {
-    if (!podeMover || mover || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (!podeMoverOS(o) || mover || (e.pointerType === "mouse" && e.button !== 0)) return;
     fimHold();
     const el = colRef.current;
     const dur = durOS(o);
@@ -300,12 +303,12 @@ export function DayAgenda({ list, day, setDay, showEquipe }: { list: OS[]; day: 
                   return (
                     <button
                       key={o.id}
-                      className={"ag-blk" + (o.status === "concluida" ? " done" : "") + (hgt < 50 ? " short" : "") + (holding === o.id ? " holding" : "") + (movendoId === o.id ? " lifted" : "") + (podeMover ? " movel" : "")}
+                      className={"ag-blk" + (o.status === "concluida" ? " done" : "") + (hgt < 50 ? " short" : "") + (holding === o.id ? " holding" : "") + (movendoId === o.id ? " lifted" : "") + (podeMoverOS(o) ? " movel" : "")}
                       title={`${fmtHm(b.start)}–${fmtHm(b.end)} · ${c?.nome || "Cliente removido"}`}
                       style={{ ...(fora ? { visibility: "hidden" as const } : {}), top, height: hgt, left: `calc(${b.col * w}% + 6px)`, width: `calc(${w}% - 8px)`, background: k.bg, borderColor: k.bd, color: k.fg }}
                       onClick={() => { if (engole.current) { engole.current = false; return } openM("osView", { id: o.id }) }}
                       onPointerDown={(e) => onDown(e, o, b.start)}
-                      onContextMenu={podeMover ? (e) => e.preventDefault() : undefined}
+                      onContextMenu={podeMoverOS(o) ? (e) => e.preventDefault() : undefined}
                     >
                       <span className="h">
                         {fmtHm(b.start)}–{fmtHm(b.end)}{o.status === "em_andamento" ? " · em andamento" : o.status === "concluida" ? " · concluída" : ""}
