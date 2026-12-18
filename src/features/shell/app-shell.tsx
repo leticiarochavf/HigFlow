@@ -26,7 +26,7 @@ const NAV_ADMIN: NavItem[] = [...GRUPOS_ADMIN.flat(), ...CADASTROS];
 const NAV_FUNC: NavItem[] = [["/agenda", "Minha agenda", I.cal], ["/comissoes", "Comissões", I.coin]];
 const FUNC_PATHS = NAV_FUNC.map((n) => n[0]);
 // celular (admin): Painel, OS, [+ Nova OS], Clientes, Mais
-const MOB_ADMIN: NavItem[] = [["/painel", "Painel", I.home], ["/os", "OS", I.os], ["__nova", "Nova OS", I.plus], ["/clientes", "Clientes", I.users], ["__mais", "Mais", I.more]];
+const MOB_ADMIN: NavItem[] = [["/painel", "Painel", I.home], ["/os", "Agenda", I.cal], ["__nova", "Nova OS", I.plus], ["/os?ver=lista", "OS", I.os], ["__mais", "Mais", I.more]];
 const MOB_FUNC: NavItem[] = [["/agenda", "Agenda", I.cal], ["__assist", "Assistente", I.chat], ["/comissoes", "Comissões", I.coin]];
 const MAIS_ITENS = NAV_ADMIN.filter((n) => !n[0].startsWith("/os") && !MOB_ADMIN.some((m) => m[0] === n[0]));
 const MAIS_PATHS = MAIS_ITENS.map((n) => n[0]);
@@ -223,7 +223,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : (
               <button
                 key={href}
-                aria-current={pathname === href || (href === "__mais" && MAIS_PATHS.includes(pathname)) ? "page" : undefined}
+                aria-current={atual === href || (href === "__mais" && MAIS_PATHS.includes(pathname)) ? "page" : undefined}
                 onClick={() => toque(href)}
               >
                 {icn}<span>{label}</span>
