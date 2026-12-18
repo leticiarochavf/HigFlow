@@ -46,8 +46,12 @@ a{color:var(--green)}
 .nav-a:hover{background:var(--side-hover)}
 .nav-a[aria-current="page"]{background:var(--side-active);color:#fff;font-weight:600}
 .nav-a[aria-current="page"] svg{color:var(--side-accent)}
-.nav-grp{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--side-muted);font-weight:600;padding:14px 12px 4px}
-.nav-grp:first-of-type{padding-top:2px}
+.nav-g{display:flex;flex-direction:column;gap:2px}
+.nav-g.sep{margin-top:8px;padding-top:8px;border-top:1px solid var(--side-hover)}
+.brand > div{flex:1;min-width:0}
+.side .bell-side{color:var(--side-fg)}
+.side .bell-side:hover{background:var(--side-hover);color:#fff}
+.side .bell-n{box-shadow:0 0 0 2px var(--side-bg)}
 .side .who{margin-top:auto;padding:12px;border-radius:12px;background:var(--side-hover);border:1px solid transparent;font-size:.82rem}
 .side .who .muted,.side .muted{color:var(--side-muted)}
 .side .cfg-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;color:var(--side-fg)}

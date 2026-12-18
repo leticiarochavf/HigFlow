@@ -16,13 +16,13 @@ import { getTheme, setTheme, type ThemePref } from "@/lib/theme";
 
 type NavItem = [href: string, label: string, icon: ReactElement];
 
-/** Menu do admin em grupos (Dia a dia, Gestão, Cadastros). */
-const GRUPOS_ADMIN: [titulo: string, itens: NavItem[]][] = [
-  ["Dia a dia", [["/painel", "Painel", I.home], ["/os", "Ordens de serviço", I.os], ["/clientes", "Clientes", I.users], ["/recorrencia", "Recorrência", I.repeat]]],
-  ["Gestão", [["/financeiro", "Financeiro", I.cash], ["/indicadores", "Indicadores", I.chart], ["/relatorios", "Relatórios", I.doc]]],
-  ["Cadastros", [["/equipe", "Equipe", I.team], ["/servicos", "Serviços", I.tag]]],
+/** Menu lateral do admin, enxuto: dia a dia e gestão, separados por uma linha. Equipe e Serviços ficam em Configurações. */
+const GRUPOS_ADMIN: NavItem[][] = [
+  [["/painel", "Painel", I.home], ["/os", "OS", I.os], ["/clientes", "Clientes", I.users], ["/recorrencia", "Recorrência", I.repeat]],
+  [["/financeiro", "Financeiro", I.cash], ["/indicadores", "Indicadores", I.chart], ["/relatorios", "Relatórios", I.doc]],
 ];
-const NAV_ADMIN: NavItem[] = GRUPOS_ADMIN.flatMap((g) => g[1]);
+const CADASTROS: NavItem[] = [["/equipe", "Equipe", I.team], ["/servicos", "Serviços", I.tag]];
+const NAV_ADMIN: NavItem[] = [...GRUPOS_ADMIN.flat(), ...CADASTROS];
 const NAV_FUNC: NavItem[] = [["/agenda", "Minha agenda", I.cal], ["/comissoes", "Comissões", I.coin]];
 const FUNC_PATHS = NAV_FUNC.map((n) => n[0]);
 // celular (admin): Painel, OS, [+ Nova OS], Clientes, Mais
@@ -64,6 +64,8 @@ const TEMAS: [ThemePref, string][] = [["light", "Claro"], ["dark", "Escuro"], ["
 
 export function ConfigSheet() {
   const { role, me, signOut } = useData();
+  const { closeM } = useUI();
+  const router = useRouter();
   const [tema, setTema] = useState<ThemePref>(getTheme);
   const nome = ("f" in role ? role.f?.nome : "") || me?.name || (me?.isOwner ? "Proprietário" : "Administrador");
   return (
@@ -84,6 +86,21 @@ export function ConfigSheet() {
       {tema === "auto" && <div className="muted small" style={{ marginTop: 6 }}>Segue o tema claro/escuro do aparelho.</div>}
 
       {role.r === "admin" && <div style={{ marginTop: 10 }}><VerComo id="ver-como-cfg" /></div>}
+
+      {role.r === "admin" && (
+        <>
+          <div className="lbl" style={{ marginTop: 18 }}>Cadastros</div>
+          <div className="card list" style={{ marginTop: 6 }}>
+            {CADASTROS.map(([href, label, icn]) => (
+              <button key={href} className="row" onClick={() => { closeM(); router.push(href) }}>
+                <span style={{ width: 22, color: "var(--green)" }}>{icn}</span>
+                <div className="main"><div className="t">{label}</div></div>
+                {I.right}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 18 }}>
         <button className="btn sm" style={{ width: "100%" }} onClick={signOut}>Trocar de conta</button>
@@ -154,7 +171,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (role.r === "pending") return <><Pending /><Toasts /></>;
   if (fora) return null;
 
-  const grupos: [string, NavItem[]][] = role.r === "admin" ? GRUPOS_ADMIN : [["", NAV_FUNC]];
+  const grupos: NavItem[][] = role.r === "admin" ? GRUPOS_ADMIN : [NAV_FUNC];
   const mob = role.r === "admin" ? MOB_ADMIN : MOB_FUNC;
   const toque = (href: string) =>
     href === "__mais" ? openM("mais") : href === "__nova" ? openM("osForm") : href === "__assist" ? openM("assistente") : router.push(href);
@@ -176,22 +193,20 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Wordmark h={22} />
               <small style={{ marginTop: 3 }}>{EMPRESA}</small>
             </div>
+            <Sininho className="icon-btn bell-side" />
           </div>
-          {grupos.map(([titulo, itens]) => (
-            <div key={titulo || "menu"} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              {titulo && <div className="nav-grp">{titulo}</div>}
+          {grupos.map((itens, gi) => (
+            <div key={gi} className={"nav-g" + (gi ? " sep" : "")}>
               {itens.map(([href, label, icn]) => (
                 <Link key={href} href={href} className="nav-a" aria-current={pathname === href ? "page" : undefined}>{icn} {label}</Link>
               ))}
             </div>
           ))}
-          <Sininho className="nav-a bell-side" rotulo />
           {slow && <div className="muted small" style={{ marginTop: "auto", padding: "0 8px 6px" }}>Dados podem estar desatualizados.</div>}
           <button type="button" className="who cfg-btn" style={slow ? { marginTop: 0 } : undefined} onClick={() => openM("config")} aria-label="Configurações">
             {I.gear}
             <span className="main">
               <b>{role.f?.nome || (me?.isOwner ? "Proprietário" : "Administrador")}</b>
-              <span className="muted">Configurações</span>
             </span>
           </button>
         </aside>
