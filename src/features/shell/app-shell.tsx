@@ -16,14 +16,20 @@ import { getTheme, setTheme, type ThemePref } from "@/lib/theme";
 
 type NavItem = [href: string, label: string, icon: ReactElement];
 
-const NAV_ADMIN: NavItem[] = [
-  ["/painel", "Painel", I.home], ["/os", "OS", I.os], ["/clientes", "Clientes", I.users],
-  ["/recorrencia", "Recorrência", I.repeat], ["/financeiro", "Financeiro", I.cash],
-  ["/indicadores", "Indicadores", I.chart], ["/relatorios", "Relatórios", I.doc], ["/equipe", "Equipe", I.team], ["/servicos", "Serviços", I.tag],
+/** Menu do admin em grupos (Dia a dia, Gestão, Cadastros). */
+const GRUPOS_ADMIN: [titulo: string, itens: NavItem[]][] = [
+  ["Dia a dia", [["/painel", "Painel", I.home], ["/os", "Ordens de serviço", I.os], ["/clientes", "Clientes", I.users], ["/recorrencia", "Recorrência", I.repeat]]],
+  ["Gestão", [["/financeiro", "Financeiro", I.cash], ["/indicadores", "Indicadores", I.chart], ["/relatorios", "Relatórios", I.doc]]],
+  ["Cadastros", [["/equipe", "Equipe", I.team], ["/servicos", "Serviços", I.tag]]],
 ];
+const NAV_ADMIN: NavItem[] = GRUPOS_ADMIN.flatMap((g) => g[1]);
 const NAV_FUNC: NavItem[] = [["/agenda", "Minha agenda", I.cal], ["/comissoes", "Comissões", I.coin]];
 const FUNC_PATHS = NAV_FUNC.map((n) => n[0]);
-const MAIS_PATHS = NAV_ADMIN.slice(5).map((n) => n[0]);
+// celular (admin): Painel, OS, [+ Nova OS], Clientes, Mais
+const MOB_ADMIN: NavItem[] = [["/painel", "Painel", I.home], ["/os", "OS", I.os], ["__nova", "Nova OS", I.plus], ["/clientes", "Clientes", I.users], ["__mais", "Mais", I.more]];
+const MOB_FUNC: NavItem[] = [["/agenda", "Agenda", I.cal], ["__assist", "Assistente", I.chat], ["/comissoes", "Comissões", I.coin]];
+const MAIS_ITENS = NAV_ADMIN.filter((n) => !MOB_ADMIN.some((m) => m[0] === n[0]));
+const MAIS_PATHS = MAIS_ITENS.map((n) => n[0]);
 
 const Msg = ({ t, children }: { t: string; children: ReactNode }) => (
   <div className="center">
@@ -100,7 +106,7 @@ export function MaisSheet() {
         </button>
       </div>
       <div className="card list" style={{ marginTop: 12 }}>
-        {NAV_ADMIN.slice(5).map(([href, label, icn]) => (
+        {MAIS_ITENS.map(([href, label, icn]) => (
           <button key={href} className="row" onClick={() => { closeM(); router.push(href) }}>
             <span style={{ width: 22, color: "var(--green)" }}>{icn}</span>
             <div className="main"><div className="t">{label}</div></div>
@@ -148,8 +154,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (role.r === "pending") return <><Pending /><Toasts /></>;
   if (fora) return null;
 
-  const nav = role.r === "admin" ? NAV_ADMIN : NAV_FUNC;
-  const mob: NavItem[] = role.r === "admin" ? [...NAV_ADMIN.slice(0, 5), ["__mais", "Mais", I.more]] : nav;
+  const grupos: [string, NavItem[]][] = role.r === "admin" ? GRUPOS_ADMIN : [["", NAV_FUNC]];
+  const mob = role.r === "admin" ? MOB_ADMIN : MOB_FUNC;
+  const toque = (href: string) =>
+    href === "__mais" ? openM("mais") : href === "__nova" ? openM("osForm") : href === "__assist" ? openM("assistente") : router.push(href);
   const preview = role.r === "func" && role.preview;
 
   return (
@@ -169,8 +177,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <small style={{ marginTop: 3 }}>{EMPRESA}</small>
             </div>
           </div>
-          {nav.map(([href, label, icn]) => (
-            <Link key={href} href={href} className="nav-a" aria-current={pathname === href ? "page" : undefined}>{icn} {label}</Link>
+          {grupos.map(([titulo, itens]) => (
+            <div key={titulo || "menu"} style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              {titulo && <div className="nav-grp">{titulo}</div>}
+              {itens.map(([href, label, icn]) => (
+                <Link key={href} href={href} className="nav-a" aria-current={pathname === href ? "page" : undefined}>{icn} {label}</Link>
+              ))}
+            </div>
           ))}
           <Sininho className="nav-a bell-side" rotulo />
           {slow && <div className="muted small" style={{ marginTop: "auto", padding: "0 8px 6px" }}>Dados podem estar desatualizados.</div>}
@@ -187,15 +200,19 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="wrap">{children}</div>
         </main>
         <nav className="bnav" aria-label="Navegação">
-          {mob.map(([href, label, icn]) => (
-            <button
-              key={href}
-              aria-current={pathname === href || (href === "__mais" && MAIS_PATHS.includes(pathname)) ? "page" : undefined}
-              onClick={() => (href === "__mais" ? openM("mais") : router.push(href))}
-            >
-              {icn}<span>{label}</span>
-            </button>
-          ))}
+          {mob.map(([href, label, icn]) =>
+            href === "__nova" ? (
+              <span key={href} className="fab-w"><button className="fab" aria-label={label} onClick={() => toque(href)}>{icn}</button></span>
+            ) : (
+              <button
+                key={href}
+                aria-current={pathname === href || (href === "__mais" && MAIS_PATHS.includes(pathname)) ? "page" : undefined}
+                onClick={() => toque(href)}
+              >
+                {icn}<span>{label}</span>
+              </button>
+            ),
+          )}
         </nav>
       </div>
       <ModalHost />

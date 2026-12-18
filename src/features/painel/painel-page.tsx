@@ -11,10 +11,10 @@ import { LembretesAmanha } from "@/features/lembretes/lembretes-amanha";
 import { RetornoList } from "@/features/recorrencia/retorno-list";
 import { useGerarContratos } from "@/features/recorrencia/use-gerar-contratos";
 import { useUI } from "@/features/ui/ui-provider";
-import { EMPRESA, MES, addDays, brl, mk, today } from "@/lib/format";
+import { EMPRESA, MES, addDays, brl, firstName, mk, today } from "@/lib/format";
 
 export function PainelPage() {
-  const { d, data } = useData();
+  const { d, data, role, me } = useData();
   const { openM } = useUI();
   const { busy, gerar } = useGerarContratos();
   const router = useRouter();
@@ -27,14 +27,22 @@ export function PainelPage() {
   const fat = d.os.filter((o) => o.status === "concluida" && mk(o.data) === m).reduce((a, o) => a + (o.total || 0), 0);
   const semCadastro = !data.servicos.length;
   const dataExtenso = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const h = new Date().getHours();
+  const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+  const nome = firstName(("f" in role ? role.f?.nome : "") || me?.name || "");
+  const feitas = hoje.filter((o) => o.status === "concluida").length;
+  const pct = hoje.length ? Math.round((feitas / hoje.length) * 100) : 0;
 
   return (
     <>
       <div className="topbar">
         <div>
           <div className="mob-brand"><Mark w={46} sw={7} /><Wordmark h={20} /></div>
-          <h1>Painel</h1>
-          <div className="sub">{dataExtenso[0].toUpperCase() + dataExtenso.slice(1)}</div>
+          <h1>{saud}{nome ? ", " + nome : ""}</h1>
+          <div className="sub">
+            {dataExtenso[0].toUpperCase() + dataExtenso.slice(1)}
+            {hoje.length ? ` · ${hoje.length} serviço${hoje.length > 1 ? "s" : ""} hoje, ${feitas} concluído${feitas === 1 ? "" : "s"}` : " · nenhum serviço hoje"}
+          </div>
         </div>
         <button className="btn pri" onClick={() => openM("osForm")}>{I.plus} Nova OS</button>
       </div>
@@ -57,13 +65,15 @@ export function PainelPage() {
       )}
 
       <div className="kpis">
-        <div className="card kpi hl"><span className="lbl">OS hoje</span><span className="v">{hoje.length}</span><span className="d">{hoje.filter((o) => o.status === "concluida").length} concluídas</span></div>
-        <div className="card kpi"><span className="lbl">A receber</span><span className="v">{brl(aReceber)}</span><span className="d">{brl(aReceberFeito)} de serviços já feitos</span></div>
+        <div className="card kpi hl">
+          <span className="lbl">OS hoje</span><span className="v">{hoje.length}</span>
+          <div className="bar" role="progressbar" aria-label="OS concluídas hoje" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: pct + "%" }} /></div>
+          <span className="d">{feitas} de {hoje.length} concluídas</span>
+        </div>
+        <div className="card kpi"><span className="lbl">A receber</span><span className="v">{brl(aReceber)}</span><span className={"d" + (aReceberFeito > 0 ? " alerta" : "")}>{brl(aReceberFeito)} de serviços já feitos</span></div>
         <div className="card kpi"><span className="lbl">Faturado em {MES[new Date().getMonth()]}</span><span className="v">{brl(fat)}</span><span className="d">OS concluídas no mês</span></div>
         <div className="card kpi"><span className="lbl">Retornos</span><span className="v">{d.retPend.length}</span><span className="d">clientes para oferecer</span></div>
       </div>
-
-      <LembretesAmanha />
 
       <AReceberSection />
 
@@ -79,6 +89,7 @@ export function PainelPage() {
           <OSGrouped list={prox} emptyTitle="Agenda livre" emptyText="Nada agendado para a próxima semana." />
         </section>
         <section className="sec">
+          <LembretesAmanha />
           <div className="sec-h"><h2>Retornos para oferecer</h2><button className="btn sm ghost" onClick={() => router.push("/recorrencia")}>Ver todos</button></div>
           <RetornoList list={d.retPend.slice(0, 5)} compact />
         </section>

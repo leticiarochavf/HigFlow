@@ -71,6 +71,15 @@ export const hm = (s: string | null | undefined) => {
   return isNaN(h) ? null : h * 60 + (m || 0);
 };
 export const fmtHm = (m: number) => `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`;
+/** Agendada e já passou da hora (30 min de tolerância) ou de um dia anterior: mostra "Atrasada". */
+export const atrasada = (o: Pick<OS, "status" | "data" | "hora">, agora = new Date()) => {
+  if (o.status !== "agendada") return false;
+  const t = ymd(agora);
+  if (o.data < t) return true;
+  if (o.data > t) return false;
+  const h = hm(o.hora);
+  return h != null && agora.getHours() * 60 + agora.getMinutes() > h + 30;
+};
 export const durOS = (o: Pick<OS, "duracao">) => (Number(o.duracao) > 0 ? Number(o.duracao) : 120);
 
 /* ---------- texto ---------- */
