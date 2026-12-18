@@ -3,17 +3,18 @@
 import { useState } from "react";
 import { I } from "@/components/icons";
 import { Mark, Wordmark } from "@/components/brand";
-import { WaBtn } from "@/components/ui";
+import { Pill, WaBtn } from "@/components/ui";
+import { patchOS } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { DayAgenda } from "@/features/os/day-agenda";
 import { OSRow } from "@/features/os/os-row";
 import { useUI } from "@/features/ui/ui-provider";
-import { EMPRESA, corDe, corOS, endTxt, firstName, rotaLink, today } from "@/lib/format";
+import { EMPRESA, atrasada, brl, endTxt, firstName, rotaLink, today } from "@/lib/format";
 
 /** Visão do técnico: só as OS em que ele está escalado. */
 export function MinhaAgenda() {
   const { d, role } = useData();
-  const { openM } = useUI();
+  const { openM, run } = useUI();
   const [day, setDay] = useState(today());
   if (role.r !== "func") return null;
   const f = role.f;
@@ -24,7 +25,6 @@ export function MinhaAgenda() {
   const atras = mine.filter((o) => o.data < t && o.status !== "concluida");
   const prox = hoje.filter((o) => o.status !== "concluida").sort((a, b) => a.hora.localeCompare(b.hora))[0];
   const pc = prox && d.cli[prox.clienteId];
-  const pk = prox && corDe(corOS(prox, d.serv));
   const concluidas = hoje.filter((o) => o.status === "concluida").length;
 
   return (
@@ -40,23 +40,36 @@ export function MinhaAgenda() {
         <button className="btn pri" onClick={() => openM("assistente")}>{I.chat} Assistente</button>
       </div>
 
-      {prox && pk && (
-        <section className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10, borderTop: "4px solid " + pk.bd }}>
-          <span className="lbl">{prox.status === "em_andamento" ? "Em andamento agora" : "Próximo serviço"}{prox.hora ? " · " + prox.hora : ""}</span>
-          <div>
-            <h2 style={{ fontSize: "1.25rem" }}>{pc?.nome || "Cliente"}</h2>
-            <div className="small muted">{endTxt(pc) || "Endereço não cadastrado"}</div>
-            <div className="small" style={{ marginTop: 4 }}>{prox.itens.map((i) => `${i.qtd}× ${i.nome}`).join(" · ")}</div>
+      {prox && (
+        <section className="card agora" aria-label="Serviço de agora">
+          <span className="lbl">{prox.status === "em_andamento" ? "Em andamento agora" : "Próximo serviço"}</span>
+          <div className="top">
+            <span className="hr">{prox.hora ? prox.hora.slice(0, 5) : "--:--"}</span>
+            <Pill st={prox.status} late={atrasada(prox)} />
           </div>
-          <div className="acts">
-            {rotaLink(pc) && <a className="btn pri" href={rotaLink(pc)!} target="_blank" rel="noopener noreferrer">{I.pin} Ir até o cliente</a>}
+          <div>
+            <h2 style={{ fontSize: "1.2rem" }}>{pc?.nome || "Cliente"}</h2>
+            <div className="small muted">{endTxt(pc) || "Endereço não cadastrado"}</div>
+          </div>
+          <div className="info">
+            {prox.itens.map((i) => `${i.qtd}× ${i.nome}`).join(" · ") || "Sem serviços"}
+            {prox.pagamento.status !== "pago" && <> · Cobrar <b>{brl(prox.total)}</b></>}
+          </div>
+          <div className="acts2">
+            {rotaLink(pc) && <a className="btn" href={rotaLink(pc)!} target="_blank" rel="noopener noreferrer">{I.pin} Rota</a>}
+            {pc?.telefone && <a className="btn" href={"tel:" + pc.telefone.replace(/[^\d+]/g, "")}>{I.phone} Ligar</a>}
             <WaBtn
               tel={pc?.telefone}
               msg={`Olá ${firstName(pc?.nome)}! Aqui é o ${firstName(f.nome)}, da ${EMPRESA}. Estou a caminho para a ${prox.itens.map((i) => i.nome.toLowerCase()).join(", ")}.`}
-              label="Avisar que estou a caminho"
+              label="Estou a caminho"
             />
             <button className="btn" onClick={() => openM("osView", { id: prox.id })}>Abrir OS</button>
           </div>
+          {prox.status === "agendada" ? (
+            <button className="btn pri lg" onClick={() => run(() => patchOS(prox.id, { status: "em_andamento" }), "Serviço iniciado.")}>{I.play} Iniciar serviço</button>
+          ) : (
+            <button className="btn pri lg" onClick={() => openM("assistente")}>{I.check} Concluir e registrar pagamento</button>
+          )}
         </section>
       )}
 

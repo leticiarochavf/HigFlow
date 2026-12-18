@@ -8,7 +8,7 @@ import { deleteOS, patchOS } from "@/features/data/actions";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
 import {
-  EMPRESA, FORMAS, UNID, brl, corOS, destino, durOS, endTxt, firstName, fmtData, fmtDC, fmtHm, hm, isUrl, mapsLink,
+  EMPRESA, FORMAS, UNID, atrasada, brl, corOS, destino, durOS, endTxt, firstName, fmtData, fmtDC, fmtHm, hm, isUrl, mapsLink,
   numOS, relDia, rotaLink, rotuloNf, temNf, today, waLink,
 } from "@/lib/format";
 import type { StatusOS } from "@/types/domain";
@@ -104,7 +104,7 @@ export function OSView({ id }: { id: string }) {
   return (
     <Sheet title={numOS(o.numero)} footer={footer}>
       <div className="acts">
-        <Pill st={o.status} />
+        <Pill st={o.status} late={atrasada(o)} />
         <PgPill p={o.pagamento} />
         {o.contratoId && <span className="tag">Contrato recorrente</span>}
         {temNf(o) && <span className="tag">{rotuloNf(o.nf)}</span>}

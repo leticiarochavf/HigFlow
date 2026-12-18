@@ -4,7 +4,7 @@ import { Fragment } from "react";
 import { Empty, Pill } from "@/components/ui";
 import { useData } from "@/features/data/data-provider";
 import { useUI } from "@/features/ui/ui-provider";
-import { MES, brl, corDe, corOS, firstName, fmtDC, numOS, parseYmd, relDia, rotuloNf, temNf } from "@/lib/format";
+import { MES, atrasada, brl, corDe, corOS, firstName, fmtDC, numOS, parseYmd, relDia, rotuloNf, temNf } from "@/lib/format";
 import type { OS } from "@/types/domain";
 
 export function OSRow({ o, showDate = true }: { o: OS; showDate?: boolean }) {
@@ -31,7 +31,7 @@ export function OSRow({ o, showDate = true }: { o: OS; showDate?: boolean }) {
       </div>
       <div className="r">
         <span className="num" style={{ fontWeight: 700 }}>{brl(o.total)}</span>
-        <Pill st={o.status} />
+        <Pill st={o.status} late={atrasada(o)} />
       </div>
     </button>
   );
